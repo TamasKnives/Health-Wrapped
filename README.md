@@ -13,23 +13,6 @@ What was your busiest day? How far did you walk since you got your first phone? 
 > [!IMPORTANT]
 > **Keep your health export private.** Open the app and use **Import** there. Never attach your export to a GitHub issue or commit it to a repository.
 
-## Try it in a minute
-
-Choose a platform to explore a fictional year. Select **Play my story** or try **Edit story → Quick recap** for a vertical video up to 15 seconds long. Use **Import** when you’re ready to explore your own data.
-
-## Story updates in 1.9.1
-
-**Edit story** sits beside **Play my story** and inside the player. Choose **Quick recap**, select your slides and soundtrack, then choose **Preview → Save video**. For Instagram, leave **MP4** selected. The browser builds the video locally, including AAC sound on browsers with H.264 but no native AAC encoder. WebM remains available.
-
-The animation switch follows your device’s reduced-motion preference at first. Turn on **Animate story and video** for moving illustrations, number counters and the new trophy finale.
-
-## New in 1.9
-
-- **Discover your activity personality.** After 14 recorded step days, your patterns unlock one of six illustrated endings.
-- **Collect seven achievements.** Explore your strongest weeks, seasonal averages, local distance comparisons and lifetime milestones.
-- **Make the story yours.** Choose dates, slides and a soundtrack. Save one PNG or a 1080 × 1920 video in MP4 or WebM, depending on browser support.
-- **Review before sharing.** Heart rate, sleep, headphone levels and calories start hidden in stories. Check every selected card, including the recap, for details you want to keep private.
-
 ## Bring your data
 
 | Source | What to select |
