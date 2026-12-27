@@ -13,17 +13,6 @@ What was your busiest day? How far did you walk since you got your first phone? 
 > [!IMPORTANT]
 > **Keep your health export private.** Open the app and use **Import** there. Never attach your export to a GitHub issue or commit it to a repository.
 
-## Try it in a minute
-
-Choose a platform to explore a fictional year. Select **Play my story** or try **Edit story → Quick recap** for a vertical video up to 15 seconds long. Use **Import** when you’re ready to explore your own data.
-
-## New in 1.9
-
-- **Discover your activity personality.** After 14 recorded step days, your patterns unlock one of six illustrated endings.
-- **Collect seven achievements.** Explore your strongest weeks, seasonal averages, local distance comparisons and lifetime milestones.
-- **Make the story yours.** Choose dates, slides and a soundtrack. Save one PNG or a 1080 × 1920 video in MP4 or WebM, depending on browser support.
-- **Review before sharing.** Heart rate, sleep, headphone levels and calories start hidden in stories. Check every selected card, including the recap, for details you want to keep private.
-
 ## Bring your data
 
 | Source | What to select |
