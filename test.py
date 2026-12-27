@@ -136,7 +136,7 @@ with sync_playwright() as pw:
     p.set_viewport_size({"width": 1340, "height": 920})
     p.screenshot(path="/tmp/full12.png", full_page=True)
     assert p.locator(".persona").is_visible()
-    assert p.locator(".equiv").count() == 4
+    assert p.locator(".equiv").count() == 6
     assert p.locator(".trophies div").count() > 1
 
     def upload(rows):

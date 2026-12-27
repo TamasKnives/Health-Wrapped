@@ -337,6 +337,38 @@ function importHealthData(SQLITE_BINARY) {
     }
   });
 
+  // src/hours.ts
+  function bin(hours, hour, steps) {
+    if (Number.isInteger(hour) && hour >= 0 && hour < 24 && steps > 0)
+      hours[hour] = (hours[hour] || 0) + steps;
+  }
+  function sampleHour(day2, source, hour, steps) {
+    const sources = day2.hourSources ??= /* @__PURE__ */ new Map();
+    if (!sources.has(source)) sources.set(source, []);
+    bin(sources.get(source), hour, steps);
+  }
+  function winningHours(day2, totals) {
+    if (!totals || !day2.hourSources) return;
+    let best = -1, hours;
+    for (const [key, value] of totals)
+      if (value > best) {
+        best = value;
+        hours = day2.hourSources.get(key);
+      }
+    delete day2.hourSources;
+    return hours;
+  }
+  function clock(text) {
+    const match = /(?:^|[T ])(\d{1,2}):\d\d(?::\d\d(?:\.\d+)?)?\s*(am|pm)?/i.exec(text);
+    if (!match) return NaN;
+    const h = Number(match[1]);
+    return match[2] ? h % 12 + (/pm/i.test(match[2]) ? 12 : 0) : h;
+  }
+  var init_hours = __esm({
+    "src/hours.ts"() {
+    }
+  });
+
   // src/takeout.ts
   function googlePath(path) {
     if (["dennimetrikyaktivity", "dennimetrikyaktivit", "dailyactivitymetrics"].includes(
@@ -412,6 +444,14 @@ function importHealthData(SQLITE_BINARY) {
     const days3 = /* @__PURE__ */ new Map();
     let skipped2 = 0, consumed = 0, last = 0;
     const total = inputs.reduce((s, i) => s + (i.entry?.size ?? i.file.size), 0);
+    const timed = /* @__PURE__ */ new Map();
+    const legacyHours = /* @__PURE__ */ new Map();
+    function timedSteps(target, date, stamp, raw) {
+      const hour = /(?:Z|[+-]\d\d:?\d\d)$/.test(stamp) ? new Date(stamp).getHours() : clock(stamp);
+      if (!Number.isFinite(hour)) return;
+      if (!target.has(date)) target.set(date, []);
+      bin(target.get(date), hour, number(raw) ?? 0);
+    }
     const seen = /* @__PURE__ */ new Set();
     function add2(date, key, raw, priority, divisor = 1) {
       const value = number(raw);
@@ -462,7 +502,12 @@ function importHealthData(SQLITE_BINARY) {
           return;
         }
         const priority = provider === "fit" && !intervals ? 3 : 2;
-        const put = (key, value, divisor = 1) => add2(date, key, value, priority, divisor);
+        const put = (key, value, divisor = 1) => {
+          if (key === "steps" && (intervals || provider === "health") && Number.isFinite(clock(rawDate))) {
+            timedSteps(timed, date, rawDate, value);
+          }
+          add2(date, key, value, priority, divisor);
+        };
         if (provider === "fit") {
           put("steps", get("stepcount", "steps", "pocetkroku", "kroky"));
           put("km", get("distancem", "vzdalenostm"), 1e3);
@@ -547,6 +592,12 @@ function importHealthData(SQLITE_BINARY) {
           continue;
         }
         if (old === "structured") {
+          timedSteps(
+            legacyHours,
+            date,
+            String(row.dateTime ?? row.startTime ?? row.timestamp ?? ""),
+            fields.steps ?? fields.stepcount
+          );
           add2(date, "steps", fields.steps ?? fields.stepcount, 1);
           add2(date, "floors", fields.floors, 1);
           add2(date, "sleep", fields.minutesasleep, 1, 60);
@@ -574,6 +625,13 @@ function importHealthData(SQLITE_BINARY) {
             add2(date, "energy", value, 1);
             break;
           default:
+            if (old === "steps")
+              timedSteps(
+                legacyHours,
+                date,
+                String(row.dateTime ?? row.startTime ?? row.timestamp ?? ""),
+                value
+              );
             add2(date, old, value, 1);
         }
       }
@@ -581,6 +639,8 @@ function importHealthData(SQLITE_BINARY) {
     const result = [];
     for (const [date, metrics2] of days3) {
       const row = { date };
+      const hours = timed.get(date) ?? legacyHours.get(date);
+      if (hours?.length) row.hours = hours;
       for (const [key, reading] of metrics2)
         row[key] = reading.total / (["heart", "rest"].includes(key) ? reading.count : 1);
       result.push(row);
@@ -593,6 +653,7 @@ function importHealthData(SQLITE_BINARY) {
     "src/takeout.ts"() {
       init_csv();
       init_zip();
+      init_hours();
       init_layout();
       base = (path) => path.split("/").pop().toLowerCase();
       legacy = /^(steps|floors|calories|heart_rate|resting_heart_rate|sleep|exercise)(?:[-_]\d.*)?\.json$/i;
@@ -659,6 +720,8 @@ function importHealthData(SQLITE_BINARY) {
     }
     const sources = (d.sources ??= {})[key] ??= /* @__PURE__ */ new Map();
     const source = attr("sourceName");
+    if (key === "steps" && (!end || stamp(end) - stamp(start) <= 36e5))
+      sampleHour(d, source, clock(start), v);
     sources.set(source, (sources.get(source) || 0) + v);
     if (sources.size > 1) multiple = true;
   }
@@ -694,6 +757,8 @@ function importHealthData(SQLITE_BINARY) {
     const result = [];
     for (const d of Object.values(days)) {
       for (const [k, s] of Object.entries(d.sources || {})) d[k] = Math.max(...s.values());
+      const hours = winningHours(d, d.sources?.steps);
+      if (hours?.length) d.hours = hours;
       delete d.sources;
       if (d.ring != null) d.move = d.ring;
       if (d.exerciseRing != null) d.exercise = d.exerciseRing;
@@ -715,6 +780,7 @@ function importHealthData(SQLITE_BINARY) {
   var keys, days, day, multiple;
   var init_reader = __esm({
     "src/reader.ts"() {
+      init_hours();
       init_zip();
       keys = {
         StepCount: "steps",
@@ -2861,7 +2927,7 @@ function importHealthData(SQLITE_BINARY) {
   });
 
   // src/android.ts
-  function add(time, offset, source, k, value) {
+  function add(time, offset, source, k, value, end) {
     if (!Number.isFinite(value) || value < 0 || !Number.isFinite(time) || time < 0 || time > 4102444799999)
       return;
     if (offset == null) {
@@ -2883,6 +2949,8 @@ function importHealthData(SQLITE_BINARY) {
     }
     if (!d.by.has(k)) d.by.set(k, /* @__PURE__ */ new Map());
     const totals = d.by.get(k);
+    if (k === "steps" && (end == null || end - time <= 36e5))
+      sampleHour(d, source, new Date(time + offset * 1e3).getUTCHours(), value);
     totals.set(source, (totals.get(source) || 0) + value);
     if (totals.size > 1) multiple2 = true;
   }
@@ -2898,7 +2966,7 @@ function importHealthData(SQLITE_BINARY) {
     const at = Date.parse(r.startTime || r.time), zone = r.startZoneOffset ?? r.zoneOffset, src = r.metadata?.dataOriginPackage;
     switch (r.recordType) {
       case "StepsRecord":
-        add(at, zone, src, "steps", r.count);
+        add(at, zone, src, "steps", r.count, r.endTime ? Date.parse(r.endTime) : void 0);
         break;
       case "DistanceRecord":
         if (r.meters != null) add(at, zone, src, "km", r.meters / 1e3);
@@ -2947,15 +3015,20 @@ function importHealthData(SQLITE_BINARY) {
       const tables = new Set(
         db.exec("SELECT name FROM sqlite_schema WHERE type='table' AND sql LIKE 'CREATE TABLE %'")[0]?.values.map((r) => r[0]) || []
       );
+      const stepEnd = tables.has("steps_record_table") && db.exec("PRAGMA table_info(steps_record_table)")[0]?.values.some((column) => column[1] === "end_time");
       for (const [table, column, key, scale] of [
         ["steps_record_table", "count", "steps", 1],
         ["distance_record_table", "distance", "km", 1e3],
         ["active_calories_burned_record_table", "energy", "move", 1e3],
         ["floors_climbed_record_table", "floors", "floors", 1]
       ]) {
-        read(table, "start_time,start_zone_offset,app_info_id," + column, (time, off, id, val) => {
-          if (typeof val === "number") add(time, off, id, key, val / scale);
-        });
+        read(
+          table,
+          "start_time,start_zone_offset,app_info_id," + column + (stepEnd && key === "steps" ? ",end_time" : ""),
+          (time, off, id, val, end) => {
+            if (typeof val === "number") add(time, off, id, key, val / scale, end);
+          }
+        );
       }
       read(
         "resting_heart_rate_record_table",
@@ -3027,6 +3100,8 @@ function importHealthData(SQLITE_BINARY) {
       const row = { date: d.date };
       for (const [key, map] of d.by) row[key] = Math.max(...map.values());
       for (const key of ["heart", "rest"]) if (d[key + "N"]) row[key] = d[key + "Sum"] / d[key + "N"];
+      const hours = winningHours(d, d.by.get("steps"));
+      if (hours?.length) row.hours = hours;
       result.push(row);
     }
     if (!result.length) throw Error("records");
@@ -3035,6 +3110,7 @@ function importHealthData(SQLITE_BINARY) {
   var import_sql_wasm_browser, days2, multiple2, missingOffset, skipped, crcTable;
   var init_android = __esm({
     "src/android.ts"() {
+      init_hours();
       import_sql_wasm_browser = __toESM(require_sql_wasm_browser());
       init_zip();
       days2 = /* @__PURE__ */ new Map();
@@ -3053,12 +3129,12 @@ function importHealthData(SQLITE_BINARY) {
     const stamp = Number(raw);
     return stamp < 1e11 ? stamp * 1e3 : stamp;
   }
-  function dayStamp(time, zone, calendarDate = false) {
+  function dayStamp(time, zone, calendarDate = false, withTime = false) {
     if (!Number.isFinite(time) || time < 0 || time > 4102444799999) return "";
     const offset = Number(zone);
     const known = zone != null && zone !== "" && Number.isFinite(offset) && Math.abs(offset) <= 56;
     const minutes = calendarDate ? 0 : known ? offset * 15 : -new Date(time).getTimezoneOffset();
-    return new Date(time + minutes * 6e4).toISOString().slice(0, 10);
+    return new Date(time + minutes * 6e4).toISOString().slice(0, withTime ? 13 : 10);
   }
   function amount(raw) {
     if (typeof raw !== "number" && (typeof raw !== "string" || !raw.trim())) return void 0;
@@ -3105,6 +3181,7 @@ function importHealthData(SQLITE_BINARY) {
   var XiaomiReport, crcTable2;
   var init_xiaomi = __esm({
     "src/xiaomi.ts"() {
+      init_hours();
       init_csv();
       init_zip();
       XiaomiReport = class {
@@ -3170,6 +3247,8 @@ function importHealthData(SQLITE_BINARY) {
           function add2(metric, raw, divisor = 1) {
             const number2 = amount(raw);
             if (number2 === void 0) return;
+            if (metric === "steps" && !daily && !workout)
+              bin(source.hours ??= [], +dayStamp(stamp, value.timezone, false, true).slice(11), number2);
             const previous = target.get(metric) || 0;
             target.set(
               metric,
@@ -3219,8 +3298,13 @@ function importHealthData(SQLITE_BINARY) {
                   const rank = name === "stepCalories" ? 0 : priority + 1;
                   const previous = metrics2.get(metric);
                   if (previous && previous.priority === rank) multiple3 = true;
-                  if (!previous || rank > previous.priority || rank === previous.priority && value > previous.value)
+                  if (!previous || rank > previous.priority || rank === previous.priority && value > previous.value) {
                     metrics2.set(metric, { priority: rank, value });
+                    if (metric === "steps") {
+                      delete row.hours;
+                      if (source.hours?.length) row.hours = source.hours;
+                    }
+                  }
                 }
               }
               for (const [name, item] of source.pulse) {

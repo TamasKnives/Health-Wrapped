@@ -71,6 +71,7 @@ asset(
   'media',
   [
     `const PULSE = ${encode('src/pulse.mp3')};`,
+    `const NIGHT = ${encode('src/night.mp3')};`,
     `const SQLITE_BYTES = ${encode('node_modules/sql.js/dist/sql-wasm-browser.wasm')};`,
   ].join('\n'),
 );
@@ -99,6 +100,7 @@ function inlineScript(path) {
   return `<script>\n${js}\n</script>`;
 }
 const offline = read('index.html')
+  .replaceAll('?v=1.9.0', '')
   .replace("script-src 'self'", "script-src 'unsafe-inline'")
   .replace("style-src 'self'", 'style-src')
   .replace('<link rel="license" href="./LICENSE">', '')

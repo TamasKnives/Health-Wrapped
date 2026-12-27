@@ -1,7 +1,9 @@
+import { bin } from './hours';
 import { CsvReader, headerNames, isFitnessHeader } from './csv';
 import { openEntry, type ZipEntry } from './zip';
 
 type SourceDay = {
+  hours?: number[];
   samples: Map<string, number>;
   daily: Map<string, number>;
   sessions: Map<string, number>;
@@ -17,12 +19,12 @@ function milliseconds(raw: unknown) {
 
 // Daily reports encode a calendar date at UTC midnight. Raw samples without
 // a recorded offset use the computer's local date, including its DST rules.
-function dayStamp(time: number, zone: unknown, calendarDate = false) {
+function dayStamp(time: number, zone: unknown, calendarDate = false, withTime = false) {
   if (!Number.isFinite(time) || time < 0 || time > 4102444799999) return '';
   const offset = Number(zone);
   const known = zone != null && zone !== '' && Number.isFinite(offset) && Math.abs(offset) <= 56;
   const minutes = calendarDate ? 0 : known ? offset * 15 : -new Date(time).getTimezoneOffset();
-  return new Date(time + minutes * 60000).toISOString().slice(0, 10);
+  return new Date(time + minutes * 60000).toISOString().slice(0, withTime ? 13 : 10);
 }
 
 function amount(raw: unknown) {
@@ -101,6 +103,8 @@ class XiaomiReport {
     function add(metric: string, raw: unknown, divisor = 1) {
       const number = amount(raw);
       if (number === undefined) return;
+      if (metric === 'steps' && !daily && !workout)
+        bin((source.hours ??= []), +dayStamp(stamp, value.timezone, false, true).slice(11), number);
       const previous = target.get(metric) || 0;
       target.set(
         metric,
@@ -140,7 +144,7 @@ class XiaomiReport {
     let multiple = false;
     const result = [];
     for (const [date, sources] of this.days) {
-      const row: Record<string, string | number> = { date };
+      const row: Record<string, string | number | number[]> = { date };
       const metrics = new Map<string, { priority: number; value: number }>();
       const pulse = new Map<string, { sum: number; count: number }>();
       for (const source of sources.values()) {
@@ -162,8 +166,13 @@ class XiaomiReport {
               !previous ||
               rank > previous.priority ||
               (rank === previous.priority && value > previous.value)
-            )
+            ) {
               metrics.set(metric, { priority: rank, value });
+              if (metric === 'steps') {
+                delete row.hours;
+                if (source.hours?.length) row.hours = source.hours;
+              }
+            }
           }
         }
         for (const [name, item] of source.pulse) {

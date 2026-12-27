@@ -1,3 +1,4 @@
+import { sampleHour, winningHours, clock } from './hours';
 import { openEntry, type ZipEntry } from './zip';
 
 // Map HealthKit identifiers to the keys used by the dashboard.
@@ -80,6 +81,8 @@ function readTag(tag: string) {
   }
   const sources = ((d.sources ??= {})[key] ??= new Map());
   const source = attr('sourceName');
+  if (key === 'steps' && (!end || stamp(end) - stamp(start) <= 3600000))
+    sampleHour(d, source, clock(start), v);
   sources.set(source, (sources.get(source) || 0) + v);
   if (sources.size > 1) multiple = true;
 }
@@ -126,6 +129,8 @@ export async function readApple(f: File, entry?: ZipEntry) {
   const result = [];
   for (const d of Object.values(days) as any[]) {
     for (const [k, s] of Object.entries(d.sources || {}) as any) d[k] = Math.max(...s.values());
+    const hours = winningHours(d, d.sources?.steps);
+    if (hours?.length) d.hours = hours;
     delete d.sources;
     if (d.ring != null) d.move = d.ring;
     if (d.exerciseRing != null) d.exercise = d.exerciseRing;

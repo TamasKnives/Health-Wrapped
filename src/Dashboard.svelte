@@ -1,5 +1,8 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
+  import Discover from './Discover.svelte';
+  import { insights } from './insights';
+  import { reveal, countUp } from './portraits';
   import Highlights from './Highlights.svelte';
   import { summary, sample, calendar } from './data';
   import { draw, save, connect } from './art';
@@ -13,6 +16,45 @@
   let exporting;
   let sound = true;
   let player;
+  let track = 'pulse';
+  let online = navigator.onLine;
+  let range = null,
+    from = '',
+    to = '';
+  let mode = 'full',
+    hiddenSlides = [],
+    protect = true;
+  function resetChoices() {
+    range = null;
+    from = to = '';
+    hiddenSlides = [];
+    mode = 'full';
+    protect = true;
+  }
+  function shortStory(slides) {
+    const opening = slides.find((s) => s.opening) ?? slides[0];
+    const ending = slides.find((s) => s.summary) ?? slides.at(-1);
+    const middle =
+      slides.find((s) => s.art && !s.summary) ?? slides.find((s) => s.recap) ?? slides[1];
+    return [...new Set([opening, middle, ending].filter(Boolean))];
+  }
+  function chooseDates() {
+    from = range?.from ?? report.days[0].date;
+    to = range?.to ?? report.days.at(-1).date;
+    modal = 'dates';
+  }
+  function applyDates() {
+    range = { from, to };
+    year = 0;
+    index = slide = 0;
+    hiddenSlides = [];
+    close();
+  }
+  function switchTrack() {
+    player?.pause();
+    player = null;
+    sound = track !== 'silent';
+  }
   let diagnostics;
   let scanning;
   function syncMusic(active) {
@@ -20,7 +62,7 @@
       player?.pause();
       return;
     }
-    player ??= soundtrack();
+    player ??= soundtrack(track);
     player.play().catch((error) => {
       if (error.name !== 'AbortError') sound = false;
     });
@@ -43,13 +85,14 @@
     exporting = job;
     try {
       await saveStory(
-        report.stories,
+        playlist,
         period,
         demo,
         google,
         xiaomi,
         takeout ? providerName : '',
         sound,
+        track,
         job.signal,
         (n) => (completed = n),
       );
@@ -119,13 +162,36 @@
   // Recalculate the visible report when the period, language or dataset changes.
   $: t = cz ? (a, b) => b : (a, b) => a;
   $: years = [...new Set(data.map((d) => +d.date.slice(0, 4)))].sort((a, b) => b - a);
-  $: report = summary(data, year, cz, google, xiaomi, takeout);
+  $: matching = data.filter((d) => d.date >= from && d.date <= to);
+  $: report = summary(
+    range ? data.filter((d) => d.date >= range.from && d.date <= range.to) : data,
+    year,
+    cz,
+    google,
+    xiaomi,
+    takeout,
+  );
+  $: discovery = insights(report, data, t);
+  $: allSlides = [...report.stories, ...discovery.extra].map((s, id) => ({ ...s, id, cz }));
+  $: allowed = allSlides.filter((s) => !protect || !s.sensitive);
+  $: candidates = mode === 'short' ? shortStory(allowed) : allowed;
+  $: chosen = candidates.filter((s) => !hiddenSlides.includes(s.id));
+  $: playlist = chosen.length
+    ? chosen
+    : [
+        {
+          title: t('Your records', 'Tvoje záznamy'),
+          value: String(report.days.length),
+          sub: t('Recorded days', 'Zaznamenané dny'),
+          color: '#77dcca',
+        },
+      ];
   $: selected = report.days.find((d) => d.date === selectedDay);
-  $: period = year || t('All time', 'Celkem');
+  $: period = range ? range.from + ' – ' + range.to : year || t('All time', 'Celkem');
   $: labels = year ? months : report.timeline;
   $: records = new Map((card?.list || []).map((d) => [d.date, d]));
   $: card = report.cards[index] || report.cards[0];
-  $: story = report.stories[slide];
+  $: story = playlist[slide];
   $: months = (
     cz
       ? 'Led Úno Bře Dub Kvě Čvn Čvc Srp Zář Říj Lis Pro'
@@ -155,6 +221,7 @@
 
   function changeDemo(key) {
     if (!demo) return;
+    resetChoices();
     data = sample(true, key);
     provider = key;
     index = slide = 0;
@@ -168,6 +235,7 @@
     missingOffset = false;
     provider = google && ['fit', 'health'].includes(provider) ? provider : '';
     data = sample(google, provider);
+    resetChoices();
     year = 2026;
     index = slide = 0;
     demo = true;
@@ -216,6 +284,7 @@
       provider = m.provider;
       google = provider !== 'apple';
       selectedDay = '';
+      resetChoices();
       data = ok;
       window.scrollTo(0, 0);
       skipped = m.skipped;
@@ -243,7 +312,7 @@
 
   function go(n) {
     if (exporting) return;
-    if (slide + n >= report.stories.length) {
+    if (slide + n >= playlist.length) {
       close();
       return;
     }
@@ -263,7 +332,7 @@
     const timer = setInterval(() => {
       if (modal === 'story' && !paused && !document.hidden) {
         elapsed += 50;
-        if (elapsed >= 8000) go(1);
+        if (elapsed >= 5000) go(1);
       }
     }, 50);
     return () => {
@@ -283,6 +352,8 @@
 </script>
 
 <svelte:window
+  on:online={() => (online = true)}
+  on:offline={() => (online = false)}
   on:pagehide={reset}
   on:keydown={key}
   on:dragover|preventDefault
@@ -389,25 +460,56 @@
         {demo && !google ? 'HEALTH WRAPPED' : providerName}
       </div>
       <h1>
-        {year ? t('Your year', 'Tvůj rok') : t('Your life', 'Tvůj život')}<br /><em
-          >{t('in motion.', 'v pohybu.')}</em
-        >
+        {range
+          ? t('Your days', 'Tvé dny')
+          : year
+            ? t('Your year', 'Tvůj rok')
+            : t('Your life', 'Tvůj život')}<br /><em>{t('in motion.', 'v pohybu.')}</em>
       </h1>
       <button class="primary" on:click={play}
         >{@render icon('play', 18)}{t('Play my story', 'Přehrát příběh')}</button
       >
     </div>
   </section>
+  <div class="preferences">
+    <button
+      class="customize"
+      on:click={() => {
+        if (!sound) {
+          track = 'silent';
+          switchTrack();
+        }
+        modal = 'settings';
+      }}>{t('Edit story', 'Upravit příběh')} · {playlist.length * 5} s</button
+    >
+    <button class="custom-dates" on:click={chooseDates}
+      >{range ? period : t('Custom dates', 'Vlastní období')}</button
+    >
+    {#if range}<button
+        on:click={() => {
+          range = null;
+          hiddenSlides = [];
+        }}>{t('All time', 'Celkem')}</button
+      >{/if}
+  </div>
   <div class="row heading">
     <h2>{t('Overview', 'Přehled')}</h2>
     {#if demo}<button class="demo" on:click={() => (modal = 'import')}
         >{t('Demo data', 'Ukázková data')}</button
       >{:else}<button class="demo" on:click={reset}>{t('Clear data', 'Vymazat data')}</button>{/if}
     <div class="grow"></div>
-    <select aria-label="Year" bind:value={year} on:change={() => (index = slide = 0)}
-      ><option value={0}>{t('All time', 'Celkem')}</option>{#each years as y}<option value={y}
-          >{y}</option
-        >{/each}</select
+    <select
+      aria-label="Year"
+      value={range ? -1 : year}
+      on:change={(e) => {
+        year = Number(e.currentTarget.value);
+        range = null;
+        hiddenSlides = [];
+        index = slide = 0;
+      }}
+      >{#if range}<option value={-1} disabled>{t('Custom', 'Vlastní')}</option>{/if}<option
+        value={0}>{t('All time', 'Celkem')}</option
+      >{#each years as y}<option value={y}>{y}</option>{/each}</select
     >
   </div>
   {#if !demo || !year}<p class="coverage">
@@ -502,7 +604,13 @@
     </details>
   {/if}
   {#if card}
-    {#key report}<Highlights {report} {t} {cz} {openDay} {months} />{/key}
+    {#key report}<Discover insights={discovery} {report} {t} {cz} /><Highlights
+        {report}
+        {t}
+        {cz}
+        {openDay}
+        {months}
+      />{/key}
     <section class="chart">
       <div class="row">
         <h2>{t('Daily activity', 'Denní aktivita')}</h2>
@@ -516,6 +624,8 @@
           {#if !year}<button
               class="yearlink"
               on:click={() => {
+                range = null;
+                hiddenSlides = [];
                 year = y;
                 index = slide = 0;
               }}
@@ -581,8 +691,8 @@
       }}
     >
       <div class="track">
-        {#each report.stories as _, i}<div>
-            <b style:width={(i < slide ? 100 : i > slide ? 0 : elapsed / 80) + '%'}></b>
+        {#each playlist as _, i}<div>
+            <b style:width={(i < slide ? 100 : i > slide ? 0 : elapsed / 50) + '%'}></b>
           </div>{/each}
       </div>
       <div class="row tools">
@@ -594,7 +704,10 @@
           title={t('Music in story and video', 'Hudba v příběhu a videu')}
           aria-pressed={sound}
           disabled={!!exporting}
-          on:click={() => (sound = !sound)}
+          on:click={() => {
+            if (track === 'silent') track = 'pulse';
+            sound = !sound;
+          }}
         >
           <svg
             width="19"
@@ -631,8 +744,8 @@
         {@render icon('save', 16)}
         <span aria-live="polite"
           >{exporting
-            ? t('Keep open', 'Nezavírej') + ' ' + completed + ' / ' + report.stories.length
-            : t('Save video', 'Uložit video') + ' · ' + report.stories.length * 5 + ' s'}</span
+            ? t('Keep open', 'Nezavírej') + ' ' + completed + ' / ' + playlist.length
+            : t('Save video', 'Uložit video') + ' · ' + playlist.length * 5 + ' s'}</span
         >
       </button>
       {#if exportFailed}<small role="alert"
@@ -641,7 +754,7 @@
             'Video se nepodařilo uložit. Zkus vypnout hudbu nebo použij aktuální Chrome či Edge na počítači.',
           )}</small
         >{/if}
-      {#key slide}<div class="scene">
+      {#key slide}<div class="scene" class:finale={story.summary}>
           <button
             class="tap-next"
             aria-label={t('Advance slide', 'Další snímek')}
@@ -650,7 +763,12 @@
               swiped = false;
             }}
           ></button>
-          {#if google}<canvas class="gstory" width="1000" height="1000" use:connect={slide % 4}
+          {#if story.art}<canvas width="500" height="500" class="gstory portrait" use:reveal={story}
+            ></canvas>{:else if google}<canvas
+              class="gstory"
+              width="1000"
+              height="1000"
+              use:connect={slide % 4}
             ></canvas>{:else}<div
               class="orb type{slide % 4}"
               style:transform={'rotate(' + slide * 32 + 'deg)'}
@@ -658,7 +776,9 @@
               {#each Array(20) as _, i}<i style:--i={i}></i>{/each}
             </div>{/if}
           <h2>{story.title}</h2>
-          <strong style:font-size={'min(' + Math.min(16, 138 / story.value.length) + 'cqw, 9dvh)'}
+          <strong
+            use:countUp={{ value: story.value, cz }}
+            style:font-size={'min(' + Math.min(16, 138 / story.value.length) + 'cqw, 9dvh)'}
             >{story.value}</strong
           >
           <p>{story.sub}</p>
@@ -669,13 +789,85 @@
         ><button class="story-home" on:click={home}>Health Wrapped</button><button
           aria-label="Next"
           on:click={() => go(1)}
-          >{@render icon(slide === report.stories.length - 1 ? 'close' : 'next')}</button
+          >{@render icon(slide === playlist.length - 1 ? 'close' : 'next')}</button
         >
       </div>
     </div>
   {:else}
     <button class="x" aria-label="Close" on:click={close}>{@render icon('close')}</button>
-    {#if modal === 'leave'}
+    {#if modal === 'dates'}
+      <h2>{t('Custom dates', 'Vlastní období')}</h2>
+      <div class="options">
+        <label>{t('From', 'Od')}<input type="date" bind:value={from} /></label>
+        <label>{t('Through', 'Do')}<input type="date" bind:value={to} /></label>
+        <p>{matching.length} {t('recorded days', 'dní se záznamy')}</p>
+        <button class="primary" disabled={!matching.length || !from || !to} on:click={applyDates}
+          >{t('Apply', 'Použít')}</button
+        >
+      </div>
+    {:else if modal === 'settings'}
+      <h2>{t('Edit story', 'Upravit příběh')}</h2>
+      <div class="options">
+        <label
+          >{t('Length', 'Délka')}<select bind:value={mode} on:change={() => (hiddenSlides = [])}
+            ><option value="full">{t('Full story', 'Celý příběh')}</option><option value="short"
+              >{t('Quick recap', 'Krátký souhrn')}</option
+            ></select
+          ></label
+        >
+        <label
+          >{t('Music', 'Hudba')}<select
+            bind:value={track}
+            on:change={() => queueMicrotask(switchTrack)}
+            ><option value="pulse">Pulse</option><option value="night">Afterglow</option><option
+              value="silent">{t('Silent', 'Bez hudby')}</option
+            ></select
+          ></label
+        >
+        <label
+          ><input type="checkbox" bind:checked={protect} />{t(
+            'Hide sensitive slides',
+            'Skrýt citlivé snímky',
+          )}</label
+        >
+        <small
+          >{t(
+            'Hides heart rate, sleep, headphone levels and calories. Review the remaining details before sharing.',
+            'Skryje tep, spánek, hlasitost sluchátek a kalorie. Před sdílením zkontroluj zbývající údaje.',
+          )}</small
+        >
+        <div class="story-selection">
+          <button
+            on:click={() =>
+              (hiddenSlides = hiddenSlides.filter((id) => !candidates.some((s) => s.id === id)))}
+            >{t('Select all', 'Vybrat vše')}</button
+          >
+          <button on:click={() => (hiddenSlides = allSlides.map((s) => s.id))}
+            >{t('Clear selection', 'Zrušit výběr')}</button
+          >
+        </div>
+        <div class="choices">
+          {#each candidates as item}
+            <label
+              ><input
+                type="checkbox"
+                checked={!hiddenSlides.includes(item.id)}
+                on:change={(e) =>
+                  (hiddenSlides = e.currentTarget.checked
+                    ? hiddenSlides.filter((id) => id !== item.id)
+                    : [...hiddenSlides, item.id])}
+              /><span>{item.title}<small>{item.value} · {item.sub}</small></span></label
+            >
+          {/each}
+        </div>
+        {#if !chosen.length}<small
+            >{t('Only the day count will appear.', 'Zobrazí se jen počet dní.')}</small
+          >{/if}
+        <button class="primary" on:click={play}
+          >{t('Preview', 'Náhled')} · {playlist.length * 5} s</button
+        >
+      </div>
+    {:else if modal === 'leave'}
       <h2>{t('Switch platform?', 'Změnit platformu?')}</h2>
       <p>
         {t(
@@ -810,7 +1002,7 @@
         {#if diagnostics.scan}
           {@const scan = diagnostics.scan}
           <details class="layout-report" open>
-            <summary>{t('Layout report', 'Přehled formátů')} · 1.8.3</summary>
+            <summary>{t('Layout report', 'Přehled formátů')} · 1.9.0</summary>
             <p>
               CSV {scan.csv} · JSON {scan.json} · {t('Unreadable', 'Nečitelné')}
               {scan.unreadable}
@@ -846,6 +1038,21 @@
       >
     {:else if modal === 'privacy'}
       <h2>{t('On device only', 'Pouze v zařízení')}</h2>
+      <div class="status">
+        v1.9.0 · {online
+          ? t('Browser online', 'Prohlížeč online')
+          : t('Browser offline', 'Prohlížeč offline')}<br />{t(
+          'Local processing · No saved records',
+          'Místní zpracování · Bez ukládání záznamů',
+        )}<br />{data.length}
+        {t('days in this tab', 'dní v této kartě')}
+      </div>
+      <p>
+        {t(
+          'Hourly estimates use sample start times. Daily totals alone cannot show an hour. Night Owl needs at least seven timed days and coverage of at least half the steps. Weekly totals start on Monday. Personalities are playful descriptions based on at least 14 recorded step days.',
+          'Odhady hodin vycházejí ze začátků měření. Denní součty nestačí. Noční sova vyžaduje alespoň sedm dní s časy a pokrytí alespoň poloviny kroků. Týden začíná v pondělí. Pohybový typ je hravý popis podle nejméně 14 dní s kroky.',
+        )}
+      </p>
       <p>
         {t(
           'Files are read in this tab. The web host sees page visits, but the app sends no health records and saves nothing in browser storage. Clear data or reload to reset. Keep exports and saved stories out of synced folders.',

@@ -3,6 +3,7 @@ import { openEntry, type ZipEntry } from './zip';
 
 export type GoogleProvider = 'fit' | 'health';
 type Input = { file: File; entry?: ZipEntry };
+import { bin, clock } from './hours';
 type Reading = { total: number; count: number; priority: number };
 type Daily = Map<string, Reading>;
 
@@ -118,6 +119,15 @@ export async function readTakeout(inputs: Input[], provider: GoogleProvider) {
     consumed = 0,
     last = 0;
   const total = inputs.reduce((s, i) => s + (i.entry?.size ?? i.file.size), 0);
+  const timed = new Map<string, number[]>();
+  const legacyHours = new Map<string, number[]>();
+  // Use the same time zone as localDay for ISO timestamps with offsets.
+  function timedSteps(target: Map<string, number[]>, date: string, stamp: string, raw: unknown) {
+    const hour = /(?:Z|[+-]\d\d:?\d\d)$/.test(stamp) ? new Date(stamp).getHours() : clock(stamp);
+    if (!Number.isFinite(hour)) return;
+    if (!target.has(date)) target.set(date, []);
+    bin(target.get(date)!, hour, number(raw) ?? 0);
+  }
   const seen = new Set<string>();
 
   function add(date: string, key: string, raw: unknown, priority: number, divisor = 1) {
@@ -177,8 +187,16 @@ export async function readTakeout(inputs: Input[], provider: GoogleProvider) {
         return;
       }
       const priority = provider === 'fit' && !intervals ? 3 : 2;
-      const put = (key: string, value: unknown, divisor = 1) =>
+      const put = (key: string, value: unknown, divisor = 1) => {
+        if (
+          key === 'steps' &&
+          (intervals || provider === 'health') &&
+          Number.isFinite(clock(rawDate))
+        ) {
+          timedSteps(timed, date, rawDate, value);
+        }
         add(date, key, value, priority, divisor);
+      };
       if (provider === 'fit') {
         put('steps', get('stepcount', 'steps', 'pocetkroku', 'kroky'));
         put('km', get('distancem', 'vzdalenostm'), 1000);
@@ -283,6 +301,12 @@ export async function readTakeout(inputs: Input[], provider: GoogleProvider) {
         continue;
       }
       if (old === 'structured') {
+        timedSteps(
+          legacyHours,
+          date,
+          String(row.dateTime ?? row.startTime ?? row.timestamp ?? ''),
+          fields.steps ?? fields.stepcount,
+        );
         add(date, 'steps', fields.steps ?? fields.stepcount, 1);
         add(date, 'floors', fields.floors, 1);
         add(date, 'sleep', fields.minutesasleep, 1, 60);
@@ -317,13 +341,22 @@ export async function readTakeout(inputs: Input[], provider: GoogleProvider) {
           add(date, 'energy', value, 1);
           break;
         default:
+          if (old === 'steps')
+            timedSteps(
+              legacyHours,
+              date,
+              String(row.dateTime ?? row.startTime ?? row.timestamp ?? ''),
+              value,
+            );
           add(date, old, value, 1);
       }
     }
   }
   const result = [];
   for (const [date, metrics] of days) {
-    const row: Record<string, string | number> = { date };
+    const row: Record<string, string | number | number[]> = { date };
+    const hours = timed.get(date) ?? legacyHours.get(date);
+    if (hours?.length) row.hours = hours;
     for (const [key, reading] of metrics)
       row[key] = reading.total / (['heart', 'rest'].includes(key) ? reading.count : 1);
     result.push(row);

@@ -31,6 +31,8 @@ export function highlights(cards: any[], fmt: Function, t: Function) {
     equivalent(t('Laps of Monza', 'Kol v Monze'), 5.793, 'flag', 0);
     equivalent(t('Around the equator', 'Obvodu rovníku'), 40075, 'world', 2, true);
     equivalent(t('60 m rink lengths', 'Délek 60m kluziště'), 0.06, 'rink', 3);
+    equivalent(t('Prague – Ostrava · direct', 'Praha – Ostrava · vzdušně'), 278, 'world', 2);
+    equivalent(t('Brno – Zlín · direct', 'Brno – Zlín · vzdušně'), 77, 'flag', 1);
   }
 
   function badge(name: string, value: string, color: number) {

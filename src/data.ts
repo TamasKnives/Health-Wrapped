@@ -16,9 +16,15 @@ export function sample(google = false, demoType = 'google') {
       const steps = Math.round(
         (2000 + r() ** 1.5 * 15800) * (y === 2025 ? 0.84 : 1) * (1 - 0.18 * Math.cos(i / 58)),
       );
+      const hours = Array(24).fill(0);
+      const peak = demoType === 'health' ? 21 : google ? 8 : 17;
+      hours[peak] = Math.round(steps * 0.52);
+      hours[12] = Math.floor(steps * 0.26);
+      hours[15] = steps - hours[peak] - hours[12];
       if (google && ['fit', 'health'].includes(demoType)) {
         const day = {
           date,
+          hours,
           steps,
           km: steps * 0.00071,
           energy: Math.round(1550 + steps * 0.05 + r() * 210),
@@ -41,6 +47,7 @@ export function sample(google = false, demoType = 'google') {
       if (google)
         return {
           date,
+          hours,
           steps,
           km: steps * 0.000728,
           move: Math.round(steps * 0.046 + r() * 126),
@@ -52,6 +59,7 @@ export function sample(google = false, demoType = 'google') {
         };
       return {
         date,
+        hours,
         steps,
         km: steps * 0.000692,
         move: Math.round(steps * 0.049 + r() * 180),
@@ -287,6 +295,7 @@ export function summary(
         t(steps.list.length === 1 ? ' recorded day.' : ' recorded days.', ' dní se záznamy.'),
       1,
     );
+    stories.at(-1).opening = true;
     add(
       t('Your biggest day.', 'Tvůj rekordní den.'),
       fmt(steps.peak.steps),
@@ -381,7 +390,7 @@ export function summary(
       best = Math.max(best, streak);
       last = time;
     }
-  if (goals.length)
+  if (goals.length) {
     add(
       t('Move ring closed.', 'Kroužek Pohyb.'),
       count + ' / ' + goals.length,
@@ -390,9 +399,14 @@ export function summary(
         t(' days.', ' dní.'),
       0,
     );
+    stories.at(-1).sensitive = true;
+  }
   for (const card of cards.filter((c) => !['steps', 'km'].includes(c.k) && !(c.sparse && c.avg))) {
+    const start = stories.length;
     add(card.name, card.value + ' ' + card.unit, card.detail + '.', colors.indexOf(card.color));
     if (['move', 'exercise', 'sleep'].includes(card.k)) contrast(card);
+    if (['heart', 'rest', 'sleep', 'audio', 'energy', 'move'].includes(card.k))
+      for (const slide of stories.slice(start)) slide.sensitive = true;
   }
   if (features.profile)
     add(

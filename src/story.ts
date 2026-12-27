@@ -12,15 +12,17 @@ import { renderSlide } from './art';
 
 // The build embeds the track. Both playback and encoding use the same bytes.
 declare const PULSE: string;
-export function soundtrack() {
-  const player = new Audio('data:audio/mpeg;base64,' + PULSE);
+declare const NIGHT: string;
+const musicBytes = (track: string) => (track === 'night' ? NIGHT : PULSE);
+export function soundtrack(track: string) {
+  const player = new Audio('data:audio/mpeg;base64,' + musicBytes(track));
   player.loop = true;
   player.volume = 0.44;
   return player;
 }
 
-const width = 720,
-  height = 1280,
+const width = 1080,
+  height = 1920,
   seconds = 5,
   rate = 48000;
 async function selectFormat(sound: boolean) {
@@ -40,9 +42,9 @@ async function selectFormat(sound: boolean) {
   throw Error('encoder');
 }
 
-async function decodeMusic() {
+async function decodeMusic(track: string) {
   const context = new OfflineAudioContext(2, rate, rate);
-  const bytes = Uint8Array.from(atob(PULSE), (v) => v.charCodeAt(0));
+  const bytes = Uint8Array.from(atob(musicBytes(track)), (v) => v.charCodeAt(0));
   return context.decodeAudioData(bytes.buffer);
 }
 
@@ -68,22 +70,32 @@ export async function saveStory(
   xiaomi: boolean,
   label: string,
   sound: boolean,
+  track: string,
   signal: AbortSignal,
   progress: (n: number) => void,
 ) {
+  // Two reusable canvases keep memory bounded even for long stories.
+  const layers = [document.createElement('canvas'), document.createElement('canvas')];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function paint(ctx: CanvasRenderingContext2D, i: number, progress: number) {
+    const t = reduce ? 1 : 1 - (1 - progress) ** 3;
+    const frame = renderSlide(stories[i], period, i, demo, google, xiaomi, label, t, layers[i % 2]);
+    if (i) ctx.drawImage(layers[(i + 1) % 2], 0, 0);
+    else {
+      ctx.fillStyle = google ? '#192333' : '#080809';
+      ctx.fillRect(0, 0, width, height);
+    }
+    ctx.globalAlpha = t;
+    ctx.drawImage(frame, 0, 44 * (1 - t), width, height);
+    ctx.globalAlpha = 1;
+  }
   const format = await selectFormat(sound).catch(() => null);
   if (!format) {
-    const movie = await recordInRealTime(
-      stories.length,
-      (i) => renderSlide(stories[i], period, i, demo, google, xiaomi, label),
-      sound,
-      signal,
-      progress,
-    );
+    const movie = await recordInRealTime(stories.length, paint, sound, track, signal, progress);
     signal.throwIfAborted();
     return download(movie, period, demo);
   }
-  const music = sound ? await decodeMusic() : null;
+  const music = sound ? await decodeMusic(track) : null;
   signal.throwIfAborted();
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -102,21 +114,15 @@ export async function saveStory(
   try {
     for (const [i, story] of stories.entries()) {
       signal.throwIfAborted();
-      const still = renderSlide(story, period, i, demo, google, xiaomi, label);
-      // Animate the entrance, then hold the full-resolution card for reading.
-      for (let frame = 0; frame <= 12; frame++) {
+      // Animate for 750 ms, then hold the last frame for reading.
+      for (let frame = 0; frame <= 18; frame++) {
         signal.throwIfAborted();
-        const t = 1 - (1 - frame / 12) ** 3;
-        ctx.fillStyle = google ? '#192333' : '#080809';
-        ctx.fillRect(0, 0, width, height);
-        ctx.globalAlpha = 0.15 + 0.85 * t;
-        ctx.drawImage(still, 0, 44 * (1 - t), width, height);
-        ctx.globalAlpha = 1;
-        await video.add(i * seconds + frame / 24, frame === 12 ? seconds - 0.5 : 1 / 24, {
+        paint(ctx, i, frame / 18);
+        await video.add(i * seconds + frame / 24, frame === 18 ? seconds - 0.75 : 1 / 24, {
           keyFrame: frame === 0,
         });
       }
-      still.width = still.height = 0;
+
       if (audio && music) await audio.add(segment(music, i, i === stories.length - 1));
       progress(i + 1);
     }
@@ -147,8 +153,9 @@ function download(movie: Blob, period: string | number, demo: boolean) {
 // Record at playback speed there, without requesting a camera or microphone.
 async function recordInRealTime(
   slides: number,
-  draw: (i: number) => HTMLCanvasElement,
+  paint: (ctx: CanvasRenderingContext2D, i: number, progress: number) => void,
   sound: boolean,
+  track: string,
   signal: AbortSignal,
   progress: (n: number) => void,
 ) {
@@ -162,7 +169,7 @@ async function recordInRealTime(
   try {
     if (audio) {
       const ready = audio.resume();
-      const music = await decodeMusic();
+      const music = await decodeMusic(track);
       await ready;
       const source = audio.createBufferSource();
       source.buffer = music;
@@ -185,20 +192,17 @@ async function recordInRealTime(
     const stopped = new Promise<void>((resolve) => (recorder!.onstop = () => resolve()));
     recorder.start();
     for (let i = 0; i < slides; i++) {
-      const frame = draw(i);
+      let held = false;
       const started = performance.now();
       do {
         signal.throwIfAborted();
         if (document.hidden || recorder.state === 'inactive') throw Error('recording');
-        const t = Math.min(1, (performance.now() - started) / 500);
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = '#080809';
-        ctx.fillRect(0, 0, width, height);
-        ctx.globalAlpha = 1 - (1 - t) ** 3;
-        ctx.drawImage(frame, 0, 44 * (1 - t), width, height);
+        const t = Math.min(1, (performance.now() - started) / 750);
+        if (!held) paint(ctx, i, t);
+        held = t === 1;
         await new Promise((resolve) => setTimeout(resolve, t === 1 ? 100 : 40));
       } while (performance.now() - started < seconds * 1000);
-      frame.width = frame.height = 0;
+
       progress(i + 1);
     }
     recorder.stop();

@@ -1,4 +1,4 @@
-# Health Wrapped 1.8.3
+# Health Wrapped 1.9.0
 
 Open the published site or open Health-Wrapped.html directly in a modern desktop browser. No installation or server is needed. Select Import or drag a file onto the opening screen. The app detects Google Fit, Google Health/Fitbit, Apple Health, Health Connect and Mi Fitness. Choose a platform card to explore sample data first. Pick a year, open monthly cards or play your story. Arrow keys navigate, Space pauses, Escape closes. The single-slide download icon saves the current slide as a 1080 × 1920 PNG. CS switches to Czech.
 
@@ -25,7 +25,7 @@ The website loads the page, its stylesheet and three scripts on the same origin.
 
 ## Home and story downloads
 
-Click the Health Wrapped name or icon to choose another platform. The app asks before discarding an imported session. Choose Play my story → Save video. The music control affects preview and export. Keep the tab visible until the download finishes. All slides are rendered locally at 720 × 1280 with five seconds per slide. The app prefers MP4 with H.264 and AAC, then WebM with VP8 or VP9 and Opus. A real-time MediaRecorder fallback is available when supported. Try a recent desktop browser if encoding fails. The arrow icon still saves the current PNG. Keep files private.
+Click the Health Wrapped name or icon to choose another platform. The app asks before discarding an imported session. Choose Play my story → Save video. The music control affects preview and export. Keep the tab visible until the download finishes. All slides are rendered locally at 1080 × 1920 with five seconds per slide. The app prefers MP4 with H.264 and AAC, then WebM with VP8 or VP9 and Opus. A real-time MediaRecorder fallback is available when supported. Try a recent desktop browser if encoding fails. The arrow icon still saves the current PNG. Keep files private.
 
 ## Supported imports
 
@@ -60,6 +60,8 @@ Use your existing Mi Fitness account export. If the ZIP is password protected, e
 | Dashboard, dialogs and story playback | [Dashboard.svelte](./src/Dashboard.svelte) |
 | Colors, typography and responsive layout | [style.css](./src/style.css) |
 | Demo data, metrics and comparisons | [data.ts](./src/data.ts), [highlights.ts](./src/highlights.ts) and [Highlights.svelte](./src/Highlights.svelte) |
+| Hourly steps, medals and personality rules | [hours.ts](./src/hours.ts), [insights.ts](./src/insights.ts) and [Discover.svelte](./src/Discover.svelte) |
+| Animated portraits and counters | [portraits.ts](./src/portraits.ts) |
 | Detection, archive handling and parsing | [importer.ts](./src/importer.ts), [zip.ts](./src/zip.ts), [csv.ts](./src/csv.ts) and [layout.ts](./src/layout.ts) |
 | Provider readers | [Apple](./src/reader.ts), [Health Connect](./src/android.ts), [Google Takeout](./src/takeout.ts) and [Mi Fitness](./src/xiaomi.ts) |
 | Story visuals, audio and video export | [art.ts](./src/art.ts) and [story.ts](./src/story.ts) |
@@ -71,7 +73,7 @@ The synthetic Mi Fitness tests are based on the public schema examples at https:
 
 ## Privacy
 
-The app reads selected files in your browser tab on both the website and local file URLs. It uses no remote assets, analytics, account, persistent browser storage or remote APIs. Its content security policy blocks connections. A temporary worker processes the file and only returns daily aggregates. Clear data or reload to return to the sample. This releases app references, without secure memory erasure. Your export, extracted files and saved images remain on your device. Keep them outside cloud-backed folders and use a trusted browser without extensions that can read local files. For an independent check, disconnect from the internet before opening the file.
+The app reads selected files in your browser tab on both the website and local file URLs. It uses no remote assets, analytics, account, persistent browser storage or remote APIs. Its content security policy blocks connections. A temporary worker processes the file and returns daily aggregates including step counts grouped by hour. Clear data or reload to return to the sample. This releases app references, without secure memory erasure. Your export, extracted files and saved images remain on your device. Keep them outside cloud-backed folders and use a trusted browser without extensions that can read local files. For an independent check, disconnect from the internet before opening the file.
 
 ## Interpreting Apple Health results
 
@@ -128,3 +130,27 @@ If normal detection finds no provider in a Takeout archive, the worker checks bo
 ## Google Fit daily and intraday files
 
 Fit activity tables containing Start time, Step count, Distance (m) and Calories (kcal) are interval data. Time-only rows require a YYYY-MM-DD date in their filename. A daily value, including zero, takes precedence over interval sums for the same day and metric. Other dates and metrics can use interval data. Raw Fit JSON and session files are not added to these totals.
+
+
+## Version 1.9
+
+Select **Custom dates** for an inclusive range. Personal records and medals use the active period. A partial week or month can win if its recorded total is highest. Weeks start on Monday. Seasons use the northern calendar with winter from December to February. The milestone list always covers the entire import, including first days at 10,000, 20,000 and 30,000 steps and each million crossed. City distances are approximate straight lines. No location or map service is used.
+
+**Edit story** controls the preview and both export formats. Choose Pulse, Afterglow or silence. Quick recap selects up to three five-second cards. For one statistic, clear the selection and tick a single card. Review the text shown under every title. Removing one card leaves other cards unchanged, so the same number may appear in a different comparison or summary. With no selections the story shows only the count of recorded days. MP4 requires compatible encoders. WebM may need local conversion before sharing on some social platforms.
+
+### How the personality is chosen
+
+A positive step total and at least 14 days with step records are required. The first matching rule wins. These labels are for fun.
+
+1. Night Owl has over half of timed steps from 20:00 through 23:59. This needs at least seven timed days. Timed counts must cover at least half the total and cannot exceed it by more than 5%.
+2. Explorer covers 5,000 km in the period or averages at least 7 km across 14 or more distance days.
+3. Climber averages at least 15 floors across 14 or more floor days.
+4. Weekend Hero averages over 30% more steps on weekends, with at least four weekend days and eight weekdays.
+5. Dynamo has at least seven consecutive days with 10,000 steps or more.
+6. Pacer celebrates the recorded daily average for everyone else with enough data.
+
+Hours estimate activity by sample start time. The app keeps the selected source's timed readings separately from daily totals. Dated Fit intervals can inform peak hours when a daily summary supplies the total. Time zones, long intervals and coverage gaps can affect estimates. A date without times cannot supply a peak hour.
+
+### Local processing
+
+Open **Privacy & calculations** for the version, connection status reported by the browser and session size. No request is made to check connectivity or updates. Versioned CSS and scripts load on the hosted page. For a completely disconnected session use the standalone file. Tests use fictional records only. Run `npm test` after rebuilding to include the mobile recap, privacy and video checks.

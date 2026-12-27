@@ -484,6 +484,17 @@ https://svelte.dev/e/${"lifecycle_outside_component"}`);
   });
 
   // node_modules/svelte/src/internal/client/errors.js
+  function bind_invalid_checkbox_value(values) {
+    if (dev_fallback_default) {
+      const error = new Error(`${"bind_invalid_checkbox_value"}
+${`Using \`bind:value\` together with a checkbox input is not allowed. Use \`bind:checked\` instead`}
+https://svelte.dev/e/${"bind_invalid_checkbox_value"}`);
+      error.name = "Svelte error";
+      throw error;
+    } else {
+      throw new Error(`https://svelte.dev/e/${"bind_invalid_checkbox_value"}`);
+    }
+  }
   function custom_renderer_unsupported_operation(values) {
     if (dev_fallback_default) {
       const error = new Error(`${"custom_renderer_unsupported_operation"}
@@ -1908,36 +1919,36 @@ https://svelte.dev/e/${"svelte_boundary_reset_onerror"}`);
          * @param {Effect} effect
          * @param {Effect | null} [root]
          */
-        is_blocked_by(effect2, root4 = null) {
+        is_blocked_by(effect2, root5 = null) {
           if (!async_mode_flag) return false;
           for (var e = (
             /** @type {Effect | null} */
             effect2
-          ); e !== null && e !== root4; e = e.parent) {
+          ); e !== null && e !== root5; e = e.parent) {
             if (this.#skips(e)) return false;
             if ((e.f & (BOUNDARY_EFFECT | DESTROYED)) === BOUNDARY_EFFECT && /** @type {Boundary} */
             e.b.is_pending) {
               return false;
             }
           }
-          return e === root4;
+          return e === root5;
         }
         /**
          * Whether `root` (a boundary's `#main_effect`) exists and has no blocking pending async work in this batch's view
          * @param {Effect} root
          */
-        is_boundary_ready(root4) {
+        is_boundary_ready(root5) {
           if (!async_mode_flag) return true;
           for (var e = (
             /** @type {Effect | null} */
-            root4
+            root5
           ); e !== null; e = e.parent) {
             if ((e.f & (INERT | DESTROYED)) !== 0 || this.#skips(e)) return false;
           }
           for (var b = first_batch; b !== null; b = b.next) {
             if (b !== this && !b.#committed || b.#pending === null) continue;
             for (const effect2 of b.#pending.keys()) {
-              if (this.is_blocked_by(effect2, root4)) {
+              if (this.is_blocked_by(effect2, root5)) {
                 return false;
               }
             }
@@ -2079,9 +2090,9 @@ https://svelte.dev/e/${"svelte_boundary_reset_onerror"}`);
             active_version_stack.push(version);
             try {
               for (let i2 = 0; i2 < roots.length; i2++) {
-                var root4 = roots[i2];
-                if ((root4.f & DESTROYED) !== 0) continue;
-                this.#traverse(root4, effects, render_effects, version);
+                var root5 = roots[i2];
+                if ((root5.f & DESTROYED) !== 0) continue;
+                this.#traverse(root5, effects, render_effects, version);
               }
             } catch (e) {
               const is_deferred = this.#is_deferred();
@@ -2099,8 +2110,8 @@ https://svelte.dev/e/${"svelte_boundary_reset_onerror"}`);
                 }
               }
               this.#scheduled = [];
-              for (const root5 of roots) {
-                reset_branch(root5, 0);
+              for (const root6 of roots) {
+                reset_branch(root6, 0);
               }
               if (!is_deferred) this.discard();
               throw e;
@@ -2255,9 +2266,9 @@ https://svelte.dev/e/${"svelte_boundary_reset_onerror"}`);
          * @param {Effect[]} render_effects
          * @param {number} version
          */
-        #traverse(root4, effects, render_effects, version) {
-          root4.wv = version - 1;
-          var effect2 = root4.first;
+        #traverse(root5, effects, render_effects, version) {
+          root5.wv = version - 1;
+          var effect2 = root5.first;
           while (effect2 !== null) {
             var flags2 = effect2.f;
             var is_branch = (flags2 & (BRANCH_EFFECT | ROOT_EFFECT)) !== 0;
@@ -3776,6 +3787,13 @@ https://svelte.dev/e/${"svelte_boundary_reset_onerror"}`);
     }
     element2.value = value ?? "";
   }
+  function set_element_checked(element2, checked) {
+    if (current_renderer) {
+      set_renderer_property(current_renderer, element2, "checked", checked);
+      return;
+    }
+    element2.checked = checked;
+  }
   function get_attribute(element2, name) {
     if (current_renderer) return current_renderer.getAttribute(element2, name);
     return element2.getAttribute(name);
@@ -5203,6 +5221,18 @@ ${component_stack}
       }
     }
   }
+  async function tick() {
+    if (async_mode_flag) {
+      return new Promise((f) => {
+        if (typeof requestAnimationFrame === "function") {
+          requestAnimationFrame(() => f());
+        }
+        setTimeout(() => f());
+      });
+    }
+    await Promise.resolve();
+    flushSync();
+  }
   function get(signal) {
     var flags2 = signal.f;
     var is_derived = (flags2 & DERIVED) !== 0;
@@ -5953,22 +5983,22 @@ ${component_stack}
           /** @type {DocumentFragment} */
           create_fragment_from_html(wrapped)
         );
-        var root4 = (
+        var root5 = (
           /** @type {Element} */
           get_first_child(fragment)
         );
         if (is_fragment) {
           node = create_fragment();
-          while (get_first_child(root4)) {
+          while (get_first_child(root5)) {
             append_child(
               node,
               /** @type {TemplateNode} */
-              get_first_child(root4)
+              get_first_child(root5)
             );
           }
         } else {
           node = /** @type {Element} */
-          get_first_child(root4);
+          get_first_child(root5);
         }
       }
       var clone = (
@@ -8264,6 +8294,27 @@ ${component_stack}
   });
 
   // node_modules/svelte/src/internal/client/dom/elements/attributes.js
+  function remove_input_defaults(input) {
+    if (!hydrating) return;
+    var already_removed = false;
+    var remove_defaults = () => {
+      if (already_removed) return;
+      already_removed = true;
+      if (has_attribute(input, "value")) {
+        var value = input.value;
+        set_attribute2(input, "value", null);
+        input.value = value;
+      }
+      if (has_attribute(input, "checked")) {
+        var checked = input.checked;
+        set_attribute2(input, "checked", null);
+        input.checked = checked;
+      }
+    };
+    input[FORM_RESET_HANDLER] = remove_defaults;
+    queue_micro_task(remove_defaults);
+    add_form_reset_listener();
+  }
   function set_value(element2, value) {
     var attributes = get_attributes(element2);
     if (attributes.value === (attributes.value = // treat null and undefined the same for the initial value
@@ -8276,6 +8327,14 @@ ${component_stack}
       return;
     }
     set_element_value(element2, value);
+  }
+  function set_checked(element2, checked) {
+    var attributes = get_attributes(element2);
+    if (attributes.checked === (attributes.checked = // treat null and undefined the same for the initial value
+    checked ?? void 0)) {
+      return;
+    }
+    set_element_checked(element2, checked);
   }
   function set_attribute2(element2, attribute, value, skip_warning) {
     var attributes = get_attributes(element2);
@@ -8424,6 +8483,97 @@ ${component_stack}
   });
 
   // node_modules/svelte/src/internal/client/dom/elements/bindings/input.js
+  function bind_value(input, get3, set2 = get3) {
+    var batches = /* @__PURE__ */ new WeakSet();
+    listen_to_event_and_reset_event(input, "input", async (is_reset) => {
+      if (dev_fallback_default && input.type === "checkbox") {
+        bind_invalid_checkbox_value();
+      }
+      var value = is_reset ? input.defaultValue : input.value;
+      value = is_numberlike_input(input) ? to_number(value) : value;
+      set2(value);
+      if (current_batch !== null) {
+        batches.add(current_batch);
+      }
+      await tick();
+      if (value !== (value = get3())) {
+        var start = input.selectionStart;
+        var end = input.selectionEnd;
+        var length = input.value.length;
+        input.value = value ?? "";
+        if (end !== null) {
+          var new_length = input.value.length;
+          if (start === end && end === length && new_length > length) {
+            input.selectionStart = new_length;
+            input.selectionEnd = new_length;
+          } else {
+            input.selectionStart = start;
+            input.selectionEnd = Math.min(end, new_length);
+          }
+        }
+      }
+    });
+    if (
+      // If we are hydrating and the value has since changed,
+      // then use the updated value from the input instead.
+      hydrating && input.defaultValue !== input.value || // If defaultValue is set, then value == defaultValue
+      // TODO Svelte 6: remove input.value check and set to empty string?
+      untrack(get3) == null && input.value
+    ) {
+      set2(is_numberlike_input(input) ? to_number(input.value) : input.value);
+      if (current_batch !== null) {
+        batches.add(current_batch);
+      }
+    }
+    render_effect(() => {
+      if (dev_fallback_default && input.type === "checkbox") {
+        bind_invalid_checkbox_value();
+      }
+      var value = get3();
+      if (input === document.activeElement) {
+        if (batches.has(
+          /** @type {Batch} */
+          view_batch
+        )) {
+          return;
+        }
+      }
+      if (is_numberlike_input(input) && value === to_number(input.value)) {
+        return;
+      }
+      if (input.type === "date" && !value && !input.value) {
+        return;
+      }
+      if (value !== input.value) {
+        input.value = value ?? "";
+      }
+    });
+  }
+  function bind_checked(input, get3, set2 = get3) {
+    listen_to_event_and_reset_event(input, "change", (is_reset) => {
+      var value = is_reset ? input.defaultChecked : input.checked;
+      set2(value);
+    });
+    if (
+      // If we are hydrating and the value has since changed,
+      // then use the update value from the input instead.
+      hydrating && input.defaultChecked !== input.checked || // If defaultChecked is set, then checked == defaultChecked
+      untrack(get3) == null
+    ) {
+      set2(input.checked);
+    }
+    render_effect(() => {
+      var value = get3();
+      input.checked = Boolean(value);
+    });
+  }
+  function is_numberlike_input(input) {
+    var type = input.type;
+    return type === "number" || type === "range";
+  }
+  function to_number(value) {
+    return value === "" ? null : +value;
+  }
   var init_input = __esm({
     "node_modules/svelte/src/internal/client/dom/elements/bindings/input.js"() {
       init_esm_env();
@@ -9392,6 +9542,624 @@ ${component_stack}
     }
   });
 
+  // src/portraits.ts
+  function portrait(ctx, s, x, y, size, t = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size / 500, size / 500);
+    const tau = Math.PI * 2;
+    const gradient = ctx.createLinearGradient(-150, -180, 140, 165);
+    gradient.addColorStop(0, s.color);
+    gradient.addColorStop(1, s.accent);
+    ctx.fillStyle = "#101321";
+    ctx.beginPath();
+    ctx.arc(0, 0, 222, 0, tau);
+    ctx.fill();
+    ctx.lineCap = "round";
+    ctx.strokeStyle = s.summary ? "#ffd477" : gradient;
+    ctx.rotate((t - 1) * 1.3);
+    if (s.summary) {
+      ctx.save();
+      ctx.strokeStyle = "#ffda82";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 243, 0, tau * t);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = tau * i / 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 218, a + 0.09, a + 0.09 + 1.39 * t);
+      ctx.lineWidth = 28;
+      ctx.stroke();
+    }
+    for (let i = 0; i < 48; i++) {
+      ctx.rotate(tau / 48);
+      ctx.globalAlpha = i % 4 ? 0.48 : 1;
+      ctx.beginPath();
+      ctx.moveTo(0, 185);
+      ctx.lineTo(0, i % 4 ? 179 : 164);
+      ctx.lineWidth = i % 4 ? 4 : 7;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.scale(t, t);
+    ctx.fillStyle = gradient;
+    ctx.shadowColor = s.color + "55";
+    ctx.shadowBlur = 30;
+    ctx.fill(new Path2D(marks[s.art]), "evenodd");
+    ctx.restore();
+  }
+  function animate(draw2) {
+    const start = performance.now();
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let frame = 0;
+    function step(now) {
+      const elapsed = reduce ? 1 : Math.min(1, Math.max(0, (now - start) / 990));
+      draw2(1 - (1 - elapsed) ** 3);
+      if (elapsed < 1) frame = requestAnimationFrame(step);
+    }
+    step(start);
+    return {
+      destroy() {
+        cancelAnimationFrame(frame);
+      }
+    };
+  }
+  function reveal(canvas, s) {
+    const c = canvas.getContext("2d");
+    return animate((t) => {
+      c.clearRect(0, 0, 500, 500);
+      portrait(c, s, 250, 250, 500, t);
+    });
+  }
+  function numberFrame(value, cz, progress) {
+    if (progress >= 1) return value;
+    const match = /^([\d.,\s]+?)(\s+[a-zA-Zá-ž]+|×|%)?$/.exec(value);
+    if (!match) return value;
+    const normalized = cz ? match[1].replace(/\s/g, "").replace(",", ".") : match[1].replace(/,/g, "");
+    const n = Number(normalized);
+    if (!Number.isFinite(n)) return value;
+    const digits = normalized.split(".")[1]?.length ?? 0;
+    return (n * progress).toLocaleString(cz ? "cs-CZ" : "en-US", { maximumFractionDigits: digits }) + (match[2] ?? "");
+  }
+  function countUp(node, { value, cz }) {
+    if (numberFrame(value, cz, 0) === value) return;
+    return animate((t) => {
+      node.textContent = numberFrame(value, cz, t);
+    });
+  }
+  var marks;
+  var init_portraits = __esm({
+    "src/portraits.ts"() {
+      marks = {
+        compass: "M 83 -123 L 28 27 L -83 123 L -28 -27 Z M0 -22 A22 22 0 1 0 0 22 A22 22 0 1 0 0 -22",
+        moon: "M 35 -129 A 133 133 0 1 0 131 37 A 112 112 0 0 1 35 -129 M75 -95 L84 -66 L113 -57 L84 -48 L75 -19 L66 -48 L37 -57 L66 -66Z",
+        peak: "M -152 80 L -46 -105 L 6 -19 L 50 -75 L 153 80 Z M -87 40 L -46 -31 L -5 40 Z",
+        sun: "M-118 8 A118 118 0 0 1 118 8Z M-128 31 H128 V54 H-128Z M-84 76 H84 V99 H-84Z",
+        bolt: "M 15 -135 H96 L21 -28 H95 L-63 146 L-22 30 H-99 Z",
+        wave: "M -145 0 Q -108 -107 -72 0 T 0 0 T 72 0 T 145 0 V52 Q108 -55 72 52 T0 52 T-72 52 T-145 52Z"
+      };
+    }
+  });
+
+  // src/Discover.svelte
+  function Discover($$anchor, $$props) {
+    push($$props, false);
+    let insights2 = prop($$props, "insights", 8);
+    let report = prop($$props, "report", 8);
+    let t = prop($$props, "t", 8);
+    let cz = prop($$props, "cz", 8);
+    const { personality, facts, earned, badges, milestones, seasons } = insights2();
+    const max = Math.max(1, ...seasons.map((s) => s.sum / (s.count || 1)));
+    const fmt = report().fmt;
+    init();
+    var fragment = root_8();
+    var node = first_child(fragment);
+    {
+      var consequent = ($$anchor2) => {
+        var section = root();
+        let styles;
+        var canvas = child(section);
+        action(canvas, ($$node, $$action_arg) => reveal?.($$node, $$action_arg), () => personality);
+        var div = sibling(canvas, 2);
+        var small = child(div);
+        var text2 = only_child(small, true);
+        var h2 = sibling(small, 2);
+        var text_1 = only_child(h2, true);
+        var p = sibling(h2, 2);
+        var text_2 = only_child(p, true);
+        reset(div);
+        reset(section);
+        template_effect(() => {
+          styles = set_style(section, "", styles, { "--tone": untrack(() => personality.color) });
+          set_text(text2, untrack(() => personality.title));
+          set_text(text_1, untrack(() => personality.value));
+          set_text(text_2, untrack(() => personality.sub));
+        });
+        append($$anchor2, section);
+      };
+      if_block(node, ($$render) => {
+        if (personality) $$render(consequent);
+      });
+    }
+    var node_1 = sibling(node, 2);
+    {
+      var consequent_2 = ($$anchor2) => {
+        var fragment_1 = root_5();
+        var div_1 = first_child(fragment_1);
+        var h2_1 = child(div_1);
+        var text_3 = only_child(h2_1, true);
+        reset(div_1);
+        var div_2 = sibling(div_1, 2);
+        each(div_2, 5, () => facts, index, ($$anchor3, item) => {
+          var div_3 = root_1();
+          let styles_1;
+          var small_1 = child(div_3);
+          var text_4 = only_child(small_1, true);
+          var b = sibling(small_1);
+          var text_5 = only_child(b, true);
+          var span = sibling(b);
+          var text_6 = only_child(span, true);
+          reset(div_3);
+          template_effect(() => {
+            styles_1 = set_style(div_3, "", styles_1, { "--tone": (get(item), untrack(() => get(item).color)) });
+            set_text(text_4, (get(item), untrack(() => get(item).title)));
+            set_text(text_5, (get(item), untrack(() => get(item).value)));
+            set_text(text_6, (get(item), untrack(() => get(item).sub)));
+          });
+          append($$anchor3, div_3);
+        });
+        reset(div_2);
+        var node_2 = sibling(div_2, 2);
+        {
+          var consequent_1 = ($$anchor3) => {
+            var section_1 = root_3();
+            var h3 = child(section_1);
+            var text_7 = only_child(h3, true);
+            var node_3 = sibling(h3, 2);
+            each(node_3, 1, () => seasons, index, ($$anchor4, season, i) => {
+              var div_4 = root_2();
+              let styles_2;
+              var span_1 = child(div_4);
+              var text_8 = only_child(span_1, true);
+              var progress = sibling(span_1);
+              var b_1 = sibling(progress);
+              var text_9 = only_child(b_1, true);
+              reset(div_4);
+              template_effect(
+                ($0) => {
+                  styles_2 = set_style(div_4, "", styles_2, {
+                    "--tone": (i, untrack(() => ["#9acaff", "#baff44", "#ffbf62", "#ff718e"][i]))
+                  });
+                  set_text(text_8, (get(season), untrack(() => get(season).name)));
+                  set_attribute2(progress, "max", max);
+                  set_value(progress, (get(season), untrack(() => get(season).sum / (get(season).count || 1))));
+                  set_text(text_9, $0);
+                },
+                [
+                  () => (get(season), untrack(() => get(season).count ? fmt(get(season).sum / get(season).count) : "\u2014"))
+                ]
+              );
+              append($$anchor4, div_4);
+            });
+            reset(section_1);
+            template_effect(($0) => set_text(text_7, $0), [
+              () => (deep_read_state(t()), untrack(() => t()("Steps per recorded day", "Kroky za zaznamenan\xFD den")))
+            ]);
+            append($$anchor3, section_1);
+          };
+          var d = user_derived(() => untrack(() => seasons.some((s) => s.count)));
+          if_block(node_2, ($$render) => {
+            if (get(d)) $$render(consequent_1);
+          });
+        }
+        var div_5 = sibling(node_2, 2);
+        var h2_2 = child(div_5);
+        var text_10 = only_child(h2_2, true);
+        var span_2 = sibling(h2_2, 2);
+        var text_11 = only_child(span_2);
+        reset(div_5);
+        var div_6 = sibling(div_5, 2);
+        each(div_6, 5, () => badges, index, ($$anchor3, badge, i) => {
+          var div_7 = root_4();
+          let classes;
+          let styles_3;
+          var svg = child(div_7);
+          var circle = sibling(child(svg));
+          var path = sibling(circle);
+          reset(svg);
+          var div_8 = sibling(svg, 2);
+          var b_2 = child(div_8);
+          var text_12 = only_child(b_2, true);
+          var span_3 = sibling(b_2);
+          var text_13 = only_child(span_3, true);
+          var small_2 = sibling(span_3);
+          var text_14 = only_child(small_2, true);
+          reset(div_8);
+          reset(div_7);
+          template_effect(
+            ($0, $1) => {
+              classes = set_class(div_7, 1, "", null, classes, { earned: get(badge).earned });
+              styles_3 = set_style(div_7, "", styles_3, {
+                "--tone": (get(badge), untrack(() => get(badge).earned ? get(badge).color : "#92939e"))
+              });
+              set_attribute2(circle, "stroke-dasharray", $0);
+              set_attribute2(path, "d", (i, untrack(() => [
+                "M-13 9V-9L0 6L13-9V9",
+                "M2-14L-11 2H-1L-4 14L11-3H1Z",
+                "M-9 13V-12Q-5-15 1-12T12-12V1Q6 4 1 1T-9 1",
+                "M-15 9L-4-10L2 0L7-6L15 9Z",
+                "M3-13A13 13 0 1 0 13 3A12 12 0 0 1 3-13Z",
+                "M-14 0H14M0-14A14 14 0 1 0 0 14A14 14 0 1 0 0-14M0-14Q-11 0 0 14Q11 0 0-14",
+                "M0-15L4-5L15-4L7 3L9 14L0 8L-9 14L-7 3L-15-4L-4-5Z"
+              ][i])));
+              set_text(text_12, (get(badge), untrack(() => get(badge).name)));
+              set_text(text_13, (get(badge), untrack(() => get(badge).desc)));
+              set_text(text_14, $1);
+            },
+            [
+              () => (get(badge), untrack(() => get(badge).earned ? "100 0" : Math.min(99, 100 * get(badge).value / get(badge).goal) + " 100")),
+              () => (get(badge), deep_read_state(t()), i, untrack(() => get(badge).earned ? t()("Unlocked", "Z\xEDsk\xE1no") : !get(badge).available ? t()("More data needed", "Chyb\xED data") : fmt(get(badge).value, i === 2 ? 3 : 1) + (i === 4 ? "%" : "") + " / " + fmt(get(badge).goal, 3) + (i === 4 ? "%" : "")))
+            ]
+          );
+          append($$anchor3, div_7);
+        });
+        reset(div_6);
+        template_effect(
+          ($0, $1) => {
+            set_text(text_3, $0);
+            set_text(text_10, $1);
+            set_text(text_11, `${untrack(() => earned.length) ?? ""} / ${untrack(() => badges.length) ?? ""}`);
+          },
+          [
+            () => (deep_read_state(t()), untrack(() => t()("Personal bests", "Osobn\xED rekordy"))),
+            () => (deep_read_state(t()), untrack(() => t()("Achievements", "\xDAsp\u011Bchy")))
+          ]
+        );
+        append($$anchor2, fragment_1);
+      };
+      if_block(node_1, ($$render) => {
+        if (untrack(() => facts.length)) $$render(consequent_2);
+      });
+    }
+    var node_4 = sibling(node_1, 2);
+    {
+      var consequent_3 = ($$anchor2) => {
+        var details = root_7();
+        var summary2 = child(details);
+        var text_15 = only_child(summary2);
+        var node_5 = sibling(summary2, 2);
+        each(node_5, 1, () => milestones, index, ($$anchor3, point) => {
+          var div_9 = root_6();
+          var span_4 = child(div_9);
+          var text_16 = only_child(span_4, true);
+          var time = sibling(span_4);
+          var text_17 = only_child(time, true);
+          reset(div_9);
+          template_effect(
+            ($0) => {
+              set_text(text_16, (get(point), untrack(() => get(point).label)));
+              set_text(text_17, $0);
+            },
+            [
+              () => (get(point), deep_read_state(cz()), untrack(() => new Date(get(point).date).toLocaleDateString(cz() ? "cs-CZ" : "en-GB", { timeZone: "UTC" })))
+            ]
+          );
+          append($$anchor3, div_9);
+        });
+        reset(details);
+        template_effect(($0) => set_text(text_15, `${$0 ?? ""} \xB7 ${untrack(() => milestones.length) ?? ""}`), [
+          () => (deep_read_state(t()), untrack(() => t()("Milestones \xB7 all time", "Miln\xEDky \xB7 celkem")))
+        ]);
+        append($$anchor2, details);
+      };
+      if_block(node_4, ($$render) => {
+        if (untrack(() => milestones.length)) $$render(consequent_3);
+      });
+    }
+    append($$anchor, fragment);
+    pop();
+  }
+  var root, root_1, root_2, root_3, root_4, root_5, root_6, root_7, root_8;
+  var init_Discover = __esm({
+    "src/Discover.svelte"() {
+      init_init_operations();
+      init_disclose_version();
+      init_legacy3();
+      init_client();
+      init_portraits();
+      root = from_html(`<section class="identity"><canvas width="500" height="500"></canvas> <div><small> </small> <h2> </h2> <p> </p></div></section>`);
+      root_1 = from_html(`<div><small> </small><b> </b><span> </span></div>`);
+      root_2 = from_html(`<div><span> </span><progress></progress><b> </b></div>`);
+      root_3 = from_html(`<section class="seasonal"><h3> </h3> <!></section>`);
+      root_4 = from_html(`<div><svg viewBox="-32 -32 64 64" aria-hidden="true"><circle r="29" fill="currentColor" opacity=".12"></circle><circle r="24" fill="none" stroke="currentColor" stroke-width="3" pathLength="100" transform="rotate(-90)"></circle><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"></path></svg> <div><b> </b><span> </span><small> </small></div></div>`);
+      root_5 = from_html(`<div class="row heading secondary"><h2> </h2></div> <div class="records"></div> <!> <div class="row heading secondary"><h2> </h2> <span> </span></div> <div class="medals"></div>`, 1);
+      root_6 = from_html(`<div><span> </span><time> </time></div>`);
+      root_7 = from_html(`<details class="milestones"><summary> </summary> <!></details>`);
+      root_8 = from_html(`<!> <!> <!>`, 1);
+    }
+  });
+
+  // src/insights.ts
+  function monday(day) {
+    const utc = new Date(day);
+    return new Date(+utc - (utc.getUTCDay() + 6) % 7 * oneDay).toISOString().slice(0, 10);
+  }
+  function insights(report, history, t) {
+    const { fmt, date, features, cards } = report;
+    const { steps, km } = features;
+    const rows = steps?.list ?? [];
+    const floors = cards.find((c) => c.k === "floors");
+    const seasons = t("Winter Spring Summer Autumn", "Zima Jaro L\xE9to Podzim").split(" ").map((name) => ({ name, sum: 0, count: 0 }));
+    const weeks = /* @__PURE__ */ new Map(), months = /* @__PURE__ */ new Map();
+    const hours = Array(24).fill(0);
+    let run3 = 0, best = 0, last2 = -Infinity, club = 0, weekend = 0, weekendDays = 0, timedDays = 0;
+    for (const d of rows) {
+      const n = d.steps;
+      const time = Date.parse(d.date);
+      run3 = n < 1e4 ? 0 : time - last2 === oneDay ? run3 + 1 : 1;
+      last2 = time;
+      best = Math.max(best, run3);
+      if (n >= 2e4) club++;
+      if ([0, 6].includes(new Date(time).getUTCDay())) {
+        weekend += n;
+        weekendDays++;
+      }
+      const season = seasons[Math.floor(+d.date.slice(5, 7) % 12 / 3)];
+      season.count++;
+      season.sum += n;
+      const week2 = monday(d.date), month2 = d.date.slice(0, 7);
+      weeks.set(week2, (weeks.get(week2) || 0) + n);
+      months.set(month2, (months.get(month2) || 0) + n);
+      if (d.hours?.length && n > 0) {
+        timedDays++;
+        d.hours.forEach((v, i) => hours[i] += v);
+      }
+    }
+    const peak = (map) => [...map].sort((a, b) => b[1] - a[1])[0];
+    const week = peak(weeks), month = peak(months);
+    const timed = hours.reduce((a, b) => a + b, 0);
+    const peakHour = hours.indexOf(Math.max(...hours));
+    const night = timed ? hours.slice(20).reduce((a, b) => a + b, 0) / timed : 0;
+    const total = steps?.total ?? 0, distance = km?.total ?? 0;
+    const enoughTime = timedDays >= 7 && timed >= total / 2 && timed <= total * 1.05;
+    const owl = enoughTime && night > 0.5;
+    const badges = [];
+    function medal(name, desc, value, goal, color, available, earned2 = value >= goal) {
+      badges.push({ name, desc, value, goal, color, available, earned: available && earned2 });
+    }
+    medal(
+      t("Millionaire", "Milion\xE1\u0159"),
+      t("1 million steps", "1 milion krok\u016F"),
+      total,
+      1e6,
+      "#bdff43",
+      !!steps
+    );
+    medal(
+      t("Unstoppable", "K nezastaven\xED"),
+      t("30 days in a row at 10K+", "30 dn\xED v \u0159ad\u011B s 10 tis. kroky"),
+      best,
+      30,
+      "#ff4979",
+      !!steps
+    );
+    medal(
+      t("Marathon Walker", "Maratonec"),
+      t("42.195 km in one day", "42,195 km za den"),
+      km?.peak.km ?? 0,
+      42.195,
+      "#4de9ff",
+      !!km
+    );
+    medal(
+      t("Mountain Goat", "Kamz\xEDk"),
+      t("1,000 floors", "1 000 pater"),
+      floors?.total ?? 0,
+      1e3,
+      "#c7abff",
+      !!floors
+    );
+    medal(
+      t("Night Owl", "No\u010Dn\xED sova"),
+      t("Over half of timed steps from 20\u201324 h", "V\u011Bt\u0161ina \u010Dasovan\xFDch krok\u016F od 20 do 24 h"),
+      night * 100,
+      50,
+      "#92afff",
+      enoughTime,
+      owl
+    );
+    medal(
+      t("World Explorer", "Sv\u011Btob\u011B\u017En\xEDk"),
+      t("40,075 km in total", "Celkem 40 075 km"),
+      distance,
+      40075,
+      "#68f3bc",
+      !!km
+    );
+    medal(
+      t("Club 20K", "Klub 20K"),
+      t("100 days at 20K+", "100 dn\xED s 20 tis. kroky"),
+      club,
+      100,
+      "#ffbb58",
+      !!steps
+    );
+    const earned = badges.filter((b) => b.earned);
+    const milestones = [];
+    let cumulative = 0, next2 = 1e6;
+    const first = /* @__PURE__ */ new Set([1e4, 2e4, 3e4]);
+    for (const d of [...history].sort((a, b) => a.date.localeCompare(b.date))) {
+      const n = d.steps ?? 0;
+      for (const threshold of first)
+        if (n >= threshold) {
+          milestones.push({
+            date: d.date,
+            label: t("First day with ", "Poprv\xE9 alespo\u0148 ") + fmt(threshold) + t("+ steps", " krok\u016F")
+          });
+          first.delete(threshold);
+        }
+      cumulative += n;
+      while (cumulative >= next2 && next2 <= 1e9) {
+        milestones.push({ date: d.date, label: fmt(next2) + t(" lifetime steps", " krok\u016F celkem") });
+        next2 += 1e6;
+      }
+    }
+    const facts = [];
+    function fact(title, value, sub, color) {
+      facts.push({ title, value, sub, color });
+    }
+    const unit = t(" steps", " krok\u016F");
+    if (week)
+      fact(
+        t("Best week", "Nejlep\u0161\xED t\xFDden"),
+        fmt(week[1]) + unit,
+        t("Week of ", "T\xFDden od ") + date(week[0]),
+        "#baff42"
+      );
+    if (month) fact(t("Best month", "Nejlep\u0161\xED m\u011Bs\xEDc"), fmt(month[1]) + unit, month[0], "#ffb85b");
+    if (km)
+      fact(
+        t("Longest day by distance", "Nejdel\u0161\xED vzd\xE1lenost za den"),
+        fmt(km.peak.km, 2) + " km",
+        date(km.peak.date),
+        "#42dfed"
+      );
+    if (timed)
+      fact(
+        t("Peak hour", "Nejaktivn\u011Bj\u0161\xED hodina"),
+        peakHour + ":00 \u2013 " + (peakHour + 1) + ":00",
+        fmt(hours[peakHour]) + unit + t(" \xB7 timed days ", " \xB7 dn\xED s \u010Dasem ") + timedDays + "/" + rows.length,
+        "#c5adff"
+      );
+    const extra = [...facts];
+    if (km)
+      extra.push({
+        title: t("Prague to Ostrava", "Z Prahy do Ostravy"),
+        value: fmt(distance / 278, 2) + "\xD7",
+        sub: t(
+          "Your distance in straight-line trips of about 278 km.",
+          "Tvoje vzd\xE1lenost v cest\xE1ch dlouh\xFDch p\u0159ibli\u017En\u011B 278 km vzdu\u0161nou \u010Darou."
+        ),
+        color: "#58dcff"
+      });
+    if (earned.length)
+      extra.push({
+        title: t("Achievements unlocked", "Z\xEDskan\xE9 \xFAsp\u011Bchy"),
+        value: earned.length + " / " + badges.length,
+        sub: earned.map((b) => b.name).join(" \xB7 "),
+        color: "#ffbe63",
+        recap: true
+      });
+    const stats = [
+      steps && fmt(total) + unit,
+      km && fmt(distance, 2) + " km",
+      floors && fmt(floors.total) + t(" floors", " pater")
+    ].filter(Boolean).join(" \xB7 ");
+    let personality;
+    if (total > 0 && rows.length >= 14) {
+      const profile = (art, value, sub, color, accent) => ({
+        art,
+        value,
+        sub,
+        color,
+        accent,
+        title: t("Your activity personality", "Tv\u016Fj pohybov\xFD typ"),
+        recap: true
+      });
+      const weekdays = rows.length - weekendDays;
+      if (owl)
+        personality = profile(
+          "moon",
+          t("THE NIGHT OWL", "NO\u010CN\xCD SOVA"),
+          t("The streets quiet down. You pick up the pace.", "Ulice utichnou. Ty zrychluje\u0161.") + " " + fmt(night * 100, 1) + t("% of timed steps after 8 pm.", " % \u010Dasovan\xFDch krok\u016F po 20. hodin\u011B."),
+          "#bea3ff",
+          "#71eaff"
+        );
+      else if (distance >= 5e3 || km?.list.length >= 14 && distance / km.list.length >= 7)
+        personality = profile(
+          "compass",
+          t("THE EXPLORER", "PR\u016EZKUMN\xCDK"),
+          t(
+            "You turn everyday journeys into extraordinary distances.",
+            "Z oby\u010Dejn\xFDch cest d\u011Bl\xE1\u0161 v\xFDjime\u010Dn\xE9 v\xFDpravy."
+          ) + " " + fmt(total) + unit + " \xB7 " + fmt(distance) + " km. " + t("One pair of legs.", "Jeden p\xE1r nohou."),
+          "#c4ff47",
+          "#39ebd1"
+        );
+      else if (floors?.list.length >= 14 && floors.total / floors.list.length >= 15)
+        personality = profile(
+          "peak",
+          t("THE CLIMBER", "HOROLEZEC"),
+          fmt(floors.total) + t(
+            " floors. You find a summit even on a city street.",
+            " pater. I v ulic\xEDch m\u011Bsta si najde\u0161 vrchol."
+          ),
+          "#ffb459",
+          "#ff477e"
+        );
+      else if (weekendDays >= 4 && weekdays >= 8 && weekend / weekendDays > 1.3 * (total - weekend) / weekdays)
+        personality = profile(
+          "sun",
+          t("WEEKEND HERO", "V\xCDKENDOV\xDD HRDINA"),
+          t(
+            "Your weekends average over 30% more steps than weekdays.",
+            "O v\xEDkendech m\xE1\u0161 v pr\u016Fm\u011Bru p\u0159es 30 % krok\u016F nav\xEDc oproti v\u0161edn\xEDm dn\u016Fm."
+          ),
+          "#ffda67",
+          "#fa795f"
+        );
+      else if (best >= 7)
+        personality = profile(
+          "bolt",
+          t("THE DYNAMO", "VYTRVALEC"),
+          fmt(best) + t(
+            " days at 10,000 steps or more. Back to back.",
+            " dn\xED za sebou s alespo\u0148 10 000 kroky."
+          ),
+          "#ff6590",
+          "#ffdc66"
+        );
+      else
+        personality = profile(
+          "wave",
+          t("THE PACER", "TEMPA\u0158"),
+          fmt(total / rows.length) + t(
+            " steps per recorded day. You set your own rhythm.",
+            " krok\u016F za zaznamenan\xFD den. Dr\u017E\xED\u0161 si vlastn\xED rytmus."
+          ),
+          "#60deff",
+          "#ad94ff"
+        );
+      extra.push(personality);
+    }
+    const featured = [5, 6, 2, 1, 0, 3, 4].map((i) => badges[i]).filter((b) => b.earned).slice(0, 3);
+    if (stats) {
+      const wins = featured.map((b) => b.name).join(" \xB7 ");
+      extra.push({
+        title: earned.length ? fmt(earned.length) + t(
+          earned.length === 1 ? " achievement unlocked" : " achievements unlocked",
+          " z\xEDskan\xFDch \xFAsp\u011Bch\u016F"
+        ) : t("Your highlights", "Tvoje nejlep\u0161\xED momenty"),
+        value: personality?.value ?? fmt(report.days.length) + t(" days", " dn\xED"),
+        sub: [stats, wins].filter(Boolean).join("  \u2022  "),
+        color: "#ffda82",
+        accent: personality?.color,
+        art: personality?.art,
+        summary: true
+      });
+    }
+    return { facts, extra, personality, seasons, badges, earned, milestones };
+  }
+  var oneDay;
+  var init_insights = __esm({
+    "src/insights.ts"() {
+      oneDay = 864e5;
+    }
+  });
+
   // src/highlights.ts
   function highlights(cards, fmt, t) {
     const distances = [], awards = [];
@@ -9412,6 +10180,8 @@ ${component_stack}
       equivalent(t("Laps of Monza", "Kol v Monze"), 5.793, "flag", 0);
       equivalent(t("Around the equator", "Obvodu rovn\xEDku"), 40075, "world", 2, true);
       equivalent(t("60 m rink lengths", "D\xE9lek 60m kluzi\u0161t\u011B"), 0.06, "rink", 3);
+      equivalent(t("Prague \u2013 Ostrava \xB7 direct", "Praha \u2013 Ostrava \xB7 vzdu\u0161n\u011B"), 278, "world", 2);
+      equivalent(t("Brno \u2013 Zl\xEDn \xB7 direct", "Brno \u2013 Zl\xEDn \xB7 vzdu\u0161n\u011B"), 77, "flag", 1);
     }
     function badge(name, value, color) {
       awards.push({ name, value, color: colors[color] });
@@ -9524,9 +10294,15 @@ ${component_stack}
         const steps = Math.round(
           (2e3 + r() ** 1.5 * 15800) * (y === 2025 ? 0.84 : 1) * (1 - 0.18 * Math.cos(i / 58))
         );
+        const hours = Array(24).fill(0);
+        const peak = demoType === "health" ? 21 : google ? 8 : 17;
+        hours[peak] = Math.round(steps * 0.52);
+        hours[12] = Math.floor(steps * 0.26);
+        hours[15] = steps - hours[peak] - hours[12];
         if (google && ["fit", "health"].includes(demoType)) {
           const day = {
             date,
+            hours,
             steps,
             km: steps * 71e-5,
             energy: Math.round(1550 + steps * 0.05 + r() * 210),
@@ -9549,6 +10325,7 @@ ${component_stack}
         if (google)
           return {
             date,
+            hours,
             steps,
             km: steps * 728e-6,
             move: Math.round(steps * 0.046 + r() * 126),
@@ -9560,6 +10337,7 @@ ${component_stack}
           };
         return {
           date,
+          hours,
           steps,
           km: steps * 692e-6,
           move: Math.round(steps * 0.049 + r() * 180),
@@ -9721,6 +10499,7 @@ ${component_stack}
         t("steps across ", "krok\u016F za ") + steps.list.length + t(steps.list.length === 1 ? " recorded day." : " recorded days.", " dn\xED se z\xE1znamy."),
         1
       );
+      stories.at(-1).opening = true;
       add(
         t("Your biggest day.", "Tv\u016Fj rekordn\xED den."),
         fmt(steps.peak.steps),
@@ -9805,16 +10584,21 @@ ${component_stack}
         best = Math.max(best, streak);
         last2 = time;
       }
-    if (goals.length)
+    if (goals.length) {
       add(
         t("Move ring closed.", "Krou\u017Eek Pohyb."),
         count + " / " + goals.length,
         t("goal days completed. Longest streak of ", "spln\u011Bn\xFDch c\xEDl\u016F. Nejdel\u0161\xED s\xE9rie ") + best + t(" days.", " dn\xED."),
         0
       );
+      stories.at(-1).sensitive = true;
+    }
     for (const card of cards.filter((c) => !["steps", "km"].includes(c.k) && !(c.sparse && c.avg))) {
+      const start = stories.length;
       add(card.name, card.value + " " + card.unit, card.detail + ".", colors.indexOf(card.color));
       if (["move", "exercise", "sleep"].includes(card.k)) contrast(card);
+      if (["heart", "rest", "sleep", "audio", "energy", "move"].includes(card.k))
+        for (const slide of stories.slice(start)) slide.sensitive = true;
     }
     if (features.profile)
       add(
@@ -9908,7 +10692,7 @@ ${component_stack}
     var node = first_child(fragment);
     {
       var consequent = ($$anchor2) => {
-        var fragment_1 = root_1();
+        var fragment_1 = root_12();
         var div = first_child(fragment_1);
         var h2 = child(div);
         var text2 = only_child(h2, true);
@@ -9917,7 +10701,7 @@ ${component_stack}
         reset(div);
         var div_1 = sibling(div, 2);
         each(div_1, 5, () => distances, index, ($$anchor3, item) => {
-          var div_2 = root();
+          var div_2 = root2();
           let styles;
           var svg = child(div_2);
           var path = only_child(svg);
@@ -9961,11 +10745,11 @@ ${component_stack}
     var node_1 = sibling(node, 2);
     {
       var consequent_3 = ($$anchor2) => {
-        var div_3 = root_5();
+        var div_3 = root_52();
         var node_2 = child(div_3);
         {
           var consequent_1 = ($$anchor3) => {
-            var div_4 = root_2();
+            var div_4 = root_22();
             var div_5 = child(div_4);
             var text_5 = only_child(div_5, true);
             var h2_1 = sibling(div_5, 2);
@@ -9992,12 +10776,12 @@ ${component_stack}
         var node_3 = sibling(node_2, 2);
         {
           var consequent_2 = ($$anchor3) => {
-            var div_6 = root_4();
+            var div_6 = root_42();
             var h2_2 = child(div_6);
             var text_8 = only_child(h2_2, true);
             var div_7 = sibling(h2_2, 2);
             each(div_7, 5, () => awards, index, ($$anchor4, a) => {
-              var div_8 = root_3();
+              var div_8 = root_32();
               let styles_1;
               var b_2 = child(div_8);
               var text_9 = only_child(b_2, true);
@@ -10036,7 +10820,7 @@ ${component_stack}
     var text_11 = only_child(h2_3, true);
     var select = sibling(h2_3, 4);
     each(select, 5, () => options, index, ($$anchor2, c, i) => {
-      var option = root_6();
+      var option = root_62();
       var text_12 = only_child(option, true);
       option.value = option.__value = i;
       template_effect(() => set_text(text_12, (get(c), untrack(() => get(c).name))));
@@ -10049,14 +10833,14 @@ ${component_stack}
     var node_4 = child(div_10);
     {
       var consequent_4 = ($$anchor2) => {
-        var div_11 = root_8();
+        var div_11 = root_82();
         var h2_4 = child(div_11);
         var text_13 = only_child(h2_4, true);
         var p_1 = sibling(h2_4, 2);
         var text_14 = only_child(p_1);
         var node_5 = sibling(p_1, 2);
         each(node_5, 1, () => (get(stat), untrack(() => get(stat).top)), index, ($$anchor3, d, i) => {
-          var button = root_7();
+          var button = root_72();
           var span_2 = child(button);
           var text_15 = only_child(span_2, true);
           var span_3 = sibling(span_2, 2);
@@ -10110,7 +10894,7 @@ ${component_stack}
     var button_1 = child(div_13);
     var select_1 = sibling(button_1, 2);
     each(select_1, 5, () => monthKeys, index, ($$anchor2, m) => {
-      var option_1 = root_6();
+      var option_1 = root_62();
       var text_19 = only_child(option_1, true);
       var option_1_value = {};
       template_effect(
@@ -10216,7 +11000,7 @@ ${component_stack}
     append($$anchor, fragment);
     pop();
   }
-  var root, root_1, root_2, root_3, root_4, root_5, root_6, root_7, root_8, root_9, root_10, root_11;
+  var root2, root_12, root_22, root_32, root_42, root_52, root_62, root_72, root_82, root_9, root_10, root_11;
   var init_Highlights = __esm({
     "src/Highlights.svelte"() {
       init_init_operations();
@@ -10224,15 +11008,15 @@ ${component_stack}
       init_legacy3();
       init_client();
       init_data();
-      root = from_html(`<div class="equiv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path></path></svg> <strong> </strong><b> </b><small> </small></div>`);
-      root_1 = from_html(`<div class="row heading secondary"><h2> </h2> <span> </span></div> <div class="grid equivalents"></div>`, 1);
-      root_2 = from_html(`<div class="persona"><div class="eyebrow"> </div> <h2> </h2> <p> </p></div>`);
-      root_3 = from_html(`<div><b> </b><span> </span></div>`);
-      root_4 = from_html(`<div class="badges"><h2> </h2> <div class="trophies"></div></div>`);
-      root_5 = from_html(`<div class="stylebox"><!> <!></div>`);
-      root_6 = from_html(`<option> </option>`);
-      root_7 = from_html(`<button class="rank"><span> </span> <span> <i></i></span> <strong> </strong></button>`);
-      root_8 = from_html(`<div class="ranking chart"><h2> </h2> <p> </p> <!></div>`);
+      root2 = from_html(`<div class="equiv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path></path></svg> <strong> </strong><b> </b><small> </small></div>`);
+      root_12 = from_html(`<div class="row heading secondary"><h2> </h2> <span> </span></div> <div class="grid equivalents"></div>`, 1);
+      root_22 = from_html(`<div class="persona"><div class="eyebrow"> </div> <h2> </h2> <p> </p></div>`);
+      root_32 = from_html(`<div><b> </b><span> </span></div>`);
+      root_42 = from_html(`<div class="badges"><h2> </h2> <div class="trophies"></div></div>`);
+      root_52 = from_html(`<div class="stylebox"><!> <!></div>`);
+      root_62 = from_html(`<option> </option>`);
+      root_72 = from_html(`<button class="rank"><span> </span> <span> <i></i></span> <strong> </strong></button>`);
+      root_82 = from_html(`<div class="ranking chart"><h2> </h2> <p> </p> <!></div>`);
       root_9 = from_html(`<span> </span>`);
       root_10 = from_html(`<button><span> </span><b> </b></button>`);
       root_11 = from_html(`<!> <!> <section class="explore"><div class="row heading secondary"><h2> </h2> <div class="grow"></div> <select aria-label="Rank by"></select></div> <div class="twocol"><!> <div class="calendar chart"><h2> </h2> <div class="row picker"><button aria-label="Previous month">\u2039</button> <select aria-label="Month"></select> <button aria-label="Next month">\u203A</button></div> <div class="dates"><!> <!></div> <div class="calinfo"><b> </b> </div> <p> </p></div></div></section>`, 1);
@@ -10315,10 +11099,9 @@ ${component_stack}
       }
     };
   }
-  function renderSlide(s, y, i, demo, google = false, xiaomi = false, label = "") {
-    const canvas = document.createElement("canvas");
-    canvas.width = 1080;
-    canvas.height = 1920;
+  function renderSlide(s, y, i, demo, google = false, xiaomi = false, label = "", progress = 1, canvas = document.createElement("canvas")) {
+    if (canvas.width !== 1080) canvas.width = 1080;
+    if (canvas.height !== 1920) canvas.height = 1920;
     const c = canvas.getContext("2d");
     c.fillStyle = google ? "#192333" : "#080809";
     c.fillRect(0, 0, 1080, 1920);
@@ -10329,7 +11112,8 @@ ${component_stack}
       c.ellipse(540, 600, 370 + k * 17, 370 + k * 10, k * 0.026, 0, 7);
       c.stroke();
     }
-    if (google) rosette(c, 540, 600, 765, 1, i % 4);
+    if (s.art) portrait(c, s, 540, 600, 765, progress);
+    else if (google) rosette(c, 540, 600, 765, 1, i % 4);
     else rings(c, 540, 600, 765);
     function line(text2, y2, size, color = "#fff") {
       c.textAlign = "center";
@@ -10343,7 +11127,7 @@ ${component_stack}
       44
     );
     line(s.title, 1220, 74);
-    line(s.value, 1430, 172, s.color);
+    line(numberFrame(s.value, s.cz, progress), 1430, 172, s.color);
     let str = "", pos = 1570;
     for (const w of s.sub.split(" ")) {
       if ((str + w).length > 32) {
@@ -10423,6 +11207,7 @@ ${component_stack}
   }
   var init_art = __esm({
     "src/art.ts"() {
+      init_portraits();
     }
   });
 
@@ -26163,8 +26948,8 @@ ${cue.notes ?? ""}`;
   });
 
   // src/story.ts
-  function soundtrack() {
-    const player = new Audio("data:audio/mpeg;base64," + PULSE);
+  function soundtrack(track) {
+    const player = new Audio("data:audio/mpeg;base64," + musicBytes(track));
     player.loop = true;
     player.volume = 0.44;
     return player;
@@ -26181,9 +26966,9 @@ ${cue.notes ?? ""}`;
     }
     throw Error("encoder");
   }
-  async function decodeMusic() {
+  async function decodeMusic(track) {
     const context = new OfflineAudioContext(2, rate, rate);
-    const bytes2 = Uint8Array.from(atob(PULSE), (v) => v.charCodeAt(0));
+    const bytes2 = Uint8Array.from(atob(musicBytes(track)), (v) => v.charCodeAt(0));
     return context.decodeAudioData(bytes2.buffer);
   }
   function segment(music, index2, last2) {
@@ -26198,20 +26983,28 @@ ${cue.notes ?? ""}`;
     }
     return block2;
   }
-  async function saveStory(stories, period, demo, google, xiaomi, label, sound, signal, progress) {
+  async function saveStory(stories, period, demo, google, xiaomi, label, sound, track, signal, progress) {
+    const layers = [document.createElement("canvas"), document.createElement("canvas")];
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function paint(ctx2, i, progress2) {
+      const t = reduce ? 1 : 1 - (1 - progress2) ** 3;
+      const frame = renderSlide(stories[i], period, i, demo, google, xiaomi, label, t, layers[i % 2]);
+      if (i) ctx2.drawImage(layers[(i + 1) % 2], 0, 0);
+      else {
+        ctx2.fillStyle = google ? "#192333" : "#080809";
+        ctx2.fillRect(0, 0, width, height);
+      }
+      ctx2.globalAlpha = t;
+      ctx2.drawImage(frame, 0, 44 * (1 - t), width, height);
+      ctx2.globalAlpha = 1;
+    }
     const format = await selectFormat(sound).catch(() => null);
     if (!format) {
-      const movie = await recordInRealTime(
-        stories.length,
-        (i) => renderSlide(stories[i], period, i, demo, google, xiaomi, label),
-        sound,
-        signal,
-        progress
-      );
+      const movie = await recordInRealTime(stories.length, paint, sound, track, signal, progress);
       signal.throwIfAborted();
       return download(movie, period, demo);
     }
-    const music = sound ? await decodeMusic() : null;
+    const music = sound ? await decodeMusic(track) : null;
     signal.throwIfAborted();
     const canvas = document.createElement("canvas");
     canvas.width = width;
@@ -26230,20 +27023,13 @@ ${cue.notes ?? ""}`;
     try {
       for (const [i, story] of stories.entries()) {
         signal.throwIfAborted();
-        const still = renderSlide(story, period, i, demo, google, xiaomi, label);
-        for (let frame = 0; frame <= 12; frame++) {
+        for (let frame = 0; frame <= 18; frame++) {
           signal.throwIfAborted();
-          const t = 1 - (1 - frame / 12) ** 3;
-          ctx.fillStyle = google ? "#192333" : "#080809";
-          ctx.fillRect(0, 0, width, height);
-          ctx.globalAlpha = 0.15 + 0.85 * t;
-          ctx.drawImage(still, 0, 44 * (1 - t), width, height);
-          ctx.globalAlpha = 1;
-          await video.add(i * seconds + frame / 24, frame === 12 ? seconds - 0.5 : 1 / 24, {
+          paint(ctx, i, frame / 18);
+          await video.add(i * seconds + frame / 24, frame === 18 ? seconds - 0.75 : 1 / 24, {
             keyFrame: frame === 0
           });
         }
-        still.width = still.height = 0;
         if (audio && music) await audio.add(segment(music, i, i === stories.length - 1));
         progress(i + 1);
       }
@@ -26269,7 +27055,7 @@ ${cue.notes ?? ""}`;
     link2.click();
     setTimeout(() => URL.revokeObjectURL(url2), 3e4);
   }
-  async function recordInRealTime(slides, draw2, sound, signal, progress) {
+  async function recordInRealTime(slides, paint, sound, track, signal, progress) {
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
@@ -26280,7 +27066,7 @@ ${cue.notes ?? ""}`;
     try {
       if (audio) {
         const ready = audio.resume();
-        const music = await decodeMusic();
+        const music = await decodeMusic(track);
         await ready;
         const source2 = audio.createBufferSource();
         source2.buffer = music;
@@ -26303,20 +27089,16 @@ ${cue.notes ?? ""}`;
       const stopped = new Promise((resolve) => recorder.onstop = () => resolve());
       recorder.start();
       for (let i = 0; i < slides; i++) {
-        const frame = draw2(i);
+        let held = false;
         const started = performance.now();
         do {
           signal.throwIfAborted();
           if (document.hidden || recorder.state === "inactive") throw Error("recording");
-          const t = Math.min(1, (performance.now() - started) / 500);
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = "#080809";
-          ctx.fillRect(0, 0, width, height);
-          ctx.globalAlpha = 1 - (1 - t) ** 3;
-          ctx.drawImage(frame, 0, 44 * (1 - t), width, height);
+          const t = Math.min(1, (performance.now() - started) / 750);
+          if (!held) paint(ctx, i, t);
+          held = t === 1;
           await new Promise((resolve) => setTimeout(resolve, t === 1 ? 100 : 40));
         } while (performance.now() - started < seconds * 1e3);
-        frame.width = frame.height = 0;
         progress(i + 1);
       }
       recorder.stop();
@@ -26326,17 +27108,18 @@ ${cue.notes ?? ""}`;
       return new Blob(chunks, { type: mimeType });
     } finally {
       if (recorder?.state === "recording") recorder.stop();
-      stream.getTracks().forEach((track) => track.stop());
+      stream.getTracks().forEach((track2) => track2.stop());
       await audio?.close();
     }
   }
-  var width, height, seconds, rate;
+  var musicBytes, width, height, seconds, rate;
   var init_story = __esm({
     "src/story.ts"() {
       init_src();
       init_art();
-      width = 720;
-      height = 1280;
+      musicBytes = (track) => track === "night" ? NIGHT : PULSE;
+      width = 1080;
+      height = 1920;
       seconds = 5;
       rate = 48e3;
     }
@@ -26350,7 +27133,14 @@ ${cue.notes ?? ""}`;
     const providerName = mutable_source();
     const t = mutable_source();
     const years = mutable_source();
+    const matching = mutable_source();
     const report = mutable_source();
+    const discovery = mutable_source();
+    const allSlides = mutable_source();
+    const allowed = mutable_source();
+    const candidates = mutable_source();
+    const chosen = mutable_source();
+    const playlist = mutable_source();
     const selected = mutable_source();
     const period = mutable_source();
     const labels = mutable_source();
@@ -26360,7 +27150,7 @@ ${cue.notes ?? ""}`;
     const months = mutable_source();
     const icon = ($$anchor2, k = noop, $$arg1) => {
       let size = derived_safe_equal(() => fallback($$arg1?.(), 19));
-      var svg = root2();
+      var svg = root3();
       var path = only_child(svg);
       template_effect(() => {
         set_attribute2(svg, "width", get(size));
@@ -26378,6 +27168,44 @@ ${cue.notes ?? ""}`;
     let exporting = mutable_source();
     let sound = mutable_source(true);
     let player;
+    let track = mutable_source("pulse");
+    let online = mutable_source(navigator.onLine);
+    let range = mutable_source(null);
+    let from = mutable_source("");
+    let to = mutable_source("");
+    let mode = mutable_source("full");
+    let hiddenSlides = mutable_source([]);
+    let protect = mutable_source(true);
+    function resetChoices() {
+      set(range, null);
+      set(from, set(to, ""));
+      set(hiddenSlides, []);
+      set(mode, "full");
+      set(protect, true);
+    }
+    function shortStory(slides) {
+      const opening = slides.find((s) => s.opening) ?? slides[0];
+      const ending = slides.find((s) => s.summary) ?? slides.at(-1);
+      const middle = slides.find((s) => s.art && !s.summary) ?? slides.find((s) => s.recap) ?? slides[1];
+      return [...new Set([opening, middle, ending].filter(Boolean))];
+    }
+    function chooseDates() {
+      set(from, get(range)?.from ?? get(report).days[0].date);
+      set(to, get(range)?.to ?? get(report).days.at(-1).date);
+      set(modal, "dates");
+    }
+    function applyDates() {
+      set(range, { from: get(from), to: get(to) });
+      set(year, 0);
+      set(index2, set(slide, 0));
+      set(hiddenSlides, []);
+      close();
+    }
+    function switchTrack() {
+      player?.pause();
+      player = null;
+      set(sound, get(track) !== "silent");
+    }
     let diagnostics = mutable_source();
     let scanning = mutable_source();
     function syncMusic(active) {
@@ -26385,7 +27213,7 @@ ${cue.notes ?? ""}`;
         player?.pause();
         return;
       }
-      player ??= soundtrack();
+      player ??= soundtrack(get(track));
       player.play().catch((error) => {
         if (error.name !== "AbortError") set(sound, false);
       });
@@ -26405,7 +27233,7 @@ ${cue.notes ?? ""}`;
       const job = new AbortController();
       set(exporting, job);
       try {
-        await saveStory(get(report).stories, get(period), get(demo), google(), get(xiaomi), get(takeout) ? get(providerName) : "", get(sound), job.signal, (n) => set(completed, n));
+        await saveStory(get(playlist), get(period), get(demo), google(), get(xiaomi), get(takeout) ? get(providerName) : "", get(sound), get(track), job.signal, (n) => set(completed, n));
       } catch {
         if (!job.signal.aborted) set(exportFailed, true);
       } finally {
@@ -26470,6 +27298,7 @@ ${cue.notes ?? ""}`;
     }
     function changeDemo(key3) {
       if (!get(demo)) return;
+      resetChoices();
       set(data, sample(true, key3));
       set(provider, key3);
       set(index2, set(slide, 0));
@@ -26482,6 +27311,7 @@ ${cue.notes ?? ""}`;
       set(missingOffset, false);
       set(provider, google() && ["fit", "health"].includes(get(provider)) ? get(provider) : "");
       set(data, sample(google(), get(provider)));
+      resetChoices();
       set(year, 2026);
       set(index2, set(slide, 0));
       set(demo, true);
@@ -26528,6 +27358,7 @@ ${cue.notes ?? ""}`;
         set(provider, m.provider);
         google(get(provider) !== "apple");
         set(selectedDay, "");
+        resetChoices();
         set(data, ok);
         window.scrollTo(0, 0);
         set(skipped, m.skipped);
@@ -26548,7 +27379,7 @@ ${cue.notes ?? ""}`;
     }
     function go(n) {
       if (get(exporting)) return;
-      if (get(slide) + n >= get(report).stories.length) {
+      if (get(slide) + n >= get(playlist).length) {
         close();
         return;
       }
@@ -26568,7 +27399,7 @@ ${cue.notes ?? ""}`;
         () => {
           if (get(modal) === "story" && !get(paused) && !document.hidden) {
             set(elapsed, get(elapsed) + 50);
-            if (get(elapsed) >= 8e3) go(1);
+            if (get(elapsed) >= 5e3) go(1);
           }
         },
         50
@@ -26608,17 +27439,52 @@ ${cue.notes ?? ""}`;
     legacy_pre_effect(() => get(data), () => {
       set(years, [...new Set(get(data).map((d) => +d.date.slice(0, 4)))].sort((a, b) => b - a));
     });
+    legacy_pre_effect(() => (get(data), get(from), get(to)), () => {
+      set(matching, get(data).filter((d) => d.date >= get(from) && d.date <= get(to)));
+    });
     legacy_pre_effect(
-      () => (summary, get(data), get(year), deep_read_state(cz()), deep_read_state(google()), get(xiaomi), get(takeout)),
+      () => (summary, get(range), get(data), get(year), deep_read_state(cz()), deep_read_state(google()), get(xiaomi), get(takeout)),
       () => {
-        set(report, summary(get(data), get(year), cz(), google(), get(xiaomi), get(takeout)));
+        set(report, summary(
+          get(range) ? get(data).filter((d) => d.date >= get(range).from && d.date <= get(range).to) : get(data),
+          get(year),
+          cz(),
+          google(),
+          get(xiaomi),
+          get(takeout)
+        ));
       }
     );
+    legacy_pre_effect(() => (insights, get(report), get(data), get(t)), () => {
+      set(discovery, insights(get(report), get(data), get(t)));
+    });
+    legacy_pre_effect(() => (get(report), get(discovery), deep_read_state(cz())), () => {
+      set(allSlides, [...get(report).stories, ...get(discovery).extra].map((s, id) => ({ ...s, id, cz: cz() })));
+    });
+    legacy_pre_effect(() => (get(allSlides), get(protect)), () => {
+      set(allowed, get(allSlides).filter((s) => !get(protect) || !s.sensitive));
+    });
+    legacy_pre_effect(() => (get(mode), get(allowed)), () => {
+      set(candidates, get(mode) === "short" ? shortStory(get(allowed)) : get(allowed));
+    });
+    legacy_pre_effect(() => (get(candidates), get(hiddenSlides)), () => {
+      set(chosen, get(candidates).filter((s) => !get(hiddenSlides).includes(s.id)));
+    });
+    legacy_pre_effect(() => (get(chosen), get(t), get(report)), () => {
+      set(playlist, get(chosen).length ? get(chosen) : [
+        {
+          title: get(t)("Your records", "Tvoje z\xE1znamy"),
+          value: String(get(report).days.length),
+          sub: get(t)("Recorded days", "Zaznamenan\xE9 dny"),
+          color: "#77dcca"
+        }
+      ]);
+    });
     legacy_pre_effect(() => (get(report), get(selectedDay)), () => {
       set(selected, get(report).days.find((d) => d.date === get(selectedDay)));
     });
-    legacy_pre_effect(() => (get(year), get(t)), () => {
-      set(period, get(year) || get(t)("All time", "Celkem"));
+    legacy_pre_effect(() => (get(range), get(year), get(t)), () => {
+      set(period, get(range) ? get(range).from + " \u2013 " + get(range).to : get(year) || get(t)("All time", "Celkem"));
     });
     legacy_pre_effect(() => deep_read_state(cz()), () => {
       set(months, (cz() ? "Led \xDAno B\u0159e Dub Kv\u011B \u010Cvn \u010Cvc Srp Z\xE1\u0159 \u0158\xEDj Lis Pro" : "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec").split(" "));
@@ -26632,8 +27498,8 @@ ${cue.notes ?? ""}`;
     legacy_pre_effect(() => get(card), () => {
       set(records, new Map((get(card)?.list || []).map((d) => [d.date, d])));
     });
-    legacy_pre_effect(() => (get(report), get(slide)), () => {
-      set(story, get(report).stories[get(slide)]);
+    legacy_pre_effect(() => (get(playlist), get(slide)), () => {
+      set(story, get(playlist)[get(slide)]);
     });
     legacy_pre_effect(() => (get(dialog), get(modal)), () => {
       if (get(dialog)) {
@@ -26643,15 +27509,17 @@ ${cue.notes ?? ""}`;
     });
     legacy_pre_effect_reset();
     init();
-    var fragment = root_47();
+    var fragment = root_54();
     event(
-      "pagehide",
+      "online",
       $window,
       // Closing the dialog also cancels a running import.
       // A worker parses the selected file and returns daily aggregates.
       // Story playback and keyboard navigation.
-      reset2
+      () => set(online, true)
     );
+    event("offline", $window, () => set(online, false));
+    event("pagehide", $window, reset2);
     event("keydown", $window, key2);
     event("dragover", $window, preventDefault(function($$arg) {
       bubble_event.call(this, $$props, $$arg);
@@ -26665,12 +27533,12 @@ ${cue.notes ?? ""}`;
     var node = child(button);
     {
       var consequent = ($$anchor2) => {
-        var canvas = root_12();
+        var canvas = root_13();
         action(canvas, ($$node) => connect?.($$node));
         append($$anchor2, canvas);
       };
       var alternate = ($$anchor2) => {
-        var canvas_1 = root_12();
+        var canvas_1 = root_13();
         action(canvas_1, ($$node) => draw?.($$node));
         append($$anchor2, canvas_1);
       };
@@ -26699,7 +27567,7 @@ ${cue.notes ?? ""}`;
     var node_3 = child(div_1);
     {
       var consequent_1 = ($$anchor2) => {
-        var div_2 = root_32();
+        var div_2 = root_33();
         var span = child(div_2);
         var text_3 = only_child(span, true);
         var node_4 = sibling(span, 2);
@@ -26707,7 +27575,7 @@ ${cue.notes ?? ""}`;
           let $$array_1 = derived_safe_equal(() => to_array(get($$item), 2));
           let key3 = () => get($$array_1)[0];
           let label = () => get($$array_1)[1];
-          var button_4 = root_22();
+          var button_4 = root_23();
           var text_4 = only_child(button_4, true);
           template_effect(() => {
             set_attribute2(button_4, "aria-pressed", (get(provider) || "google") === key3());
@@ -26730,10 +27598,10 @@ ${cue.notes ?? ""}`;
     var node_5 = child(section);
     {
       var consequent_2 = ($$anchor2) => {
-        var fragment_1 = root_52();
+        var fragment_1 = root_53();
         var svg_1 = first_child(fragment_1);
         each(svg_1, 4, () => Array(13), index, ($$anchor3, _, i) => {
-          var path_1 = root_42();
+          var path_1 = root_43();
           set_attribute2(path_1, "d", "M20 " + (260 + 17 * i) + " C180 " + (80 + 16 * i) + " 330 " + (690 - 21 * i) + " 660 " + (-10 + 18 * i));
           set_attribute2(path_1, "stroke", i < 6 ? "#86debe" : "#9bbfff");
           append($$anchor3, path_1);
@@ -26744,10 +27612,10 @@ ${cue.notes ?? ""}`;
         append($$anchor2, fragment_1);
       };
       var alternate_1 = ($$anchor2) => {
-        var fragment_2 = root_72();
+        var fragment_2 = root_73();
         var svg_2 = first_child(fragment_2);
         each(svg_2, 4, () => Array(36), index, ($$anchor3, _, i) => {
-          var ellipse = root_62();
+          var ellipse = root_63();
           set_attribute2(ellipse, "rx", 240 + i * 11);
           set_attribute2(ellipse, "ry", 179 + i * 6);
           set_attribute2(ellipse, "transform", "rotate(" + (-54 + i * 1.14) + " 410 250)");
@@ -26784,60 +27652,100 @@ ${cue.notes ?? ""}`;
     reset(div_3);
     reset(section);
     var div_5 = sibling(section, 2);
-    var h2 = child(div_5);
-    var text_10 = only_child(h2, true);
-    var node_7 = sibling(h2, 2);
+    var button_6 = child(div_5);
+    var text_10 = only_child(button_6);
+    var button_7 = sibling(button_6, 2);
+    var text_11 = only_child(button_7, true);
+    var node_7 = sibling(button_7, 2);
     {
       var consequent_3 = ($$anchor2) => {
-        var button_6 = root_82();
-        var text_11 = only_child(button_6, true);
-        template_effect(($0) => set_text(text_11, $0), [
-          () => (get(t), untrack(() => get(t)("Demo data", "Uk\xE1zkov\xE1 data")))
-        ]);
-        event("click", button_6, () => set(modal, "import"));
-        append($$anchor2, button_6);
-      };
-      var alternate_2 = ($$anchor2) => {
-        var button_7 = root_82();
-        var text_12 = only_child(button_7, true);
+        var button_8 = root_23();
+        var text_12 = only_child(button_8, true);
         template_effect(($0) => set_text(text_12, $0), [
-          () => (get(t), untrack(() => get(t)("Clear data", "Vymazat data")))
+          () => (get(t), untrack(() => get(t)("All time", "Celkem")))
         ]);
-        event("click", button_7, reset2);
-        append($$anchor2, button_7);
+        event("click", button_8, () => {
+          set(range, null);
+          set(hiddenSlides, []);
+        });
+        append($$anchor2, button_8);
       };
       if_block(node_7, ($$render) => {
-        if (get(demo)) $$render(consequent_3);
+        if (get(range)) $$render(consequent_3);
+      });
+    }
+    reset(div_5);
+    var div_6 = sibling(div_5, 2);
+    var h2 = child(div_6);
+    var text_13 = only_child(h2, true);
+    var node_8 = sibling(h2, 2);
+    {
+      var consequent_4 = ($$anchor2) => {
+        var button_9 = root_83();
+        var text_14 = only_child(button_9, true);
+        template_effect(($0) => set_text(text_14, $0), [
+          () => (get(t), untrack(() => get(t)("Demo data", "Uk\xE1zkov\xE1 data")))
+        ]);
+        event("click", button_9, () => set(modal, "import"));
+        append($$anchor2, button_9);
+      };
+      var alternate_2 = ($$anchor2) => {
+        var button_10 = root_83();
+        var text_15 = only_child(button_10, true);
+        template_effect(($0) => set_text(text_15, $0), [
+          () => (get(t), untrack(() => get(t)("Clear data", "Vymazat data")))
+        ]);
+        event("click", button_10, reset2);
+        append($$anchor2, button_10);
+      };
+      if_block(node_8, ($$render) => {
+        if (get(demo)) $$render(consequent_4);
         else $$render(alternate_2, -1);
       });
     }
-    var select = sibling(node_7, 4);
-    var option = child(select);
-    var text_13 = only_child(option, true);
-    option.value = option.__value = 0;
-    var node_8 = sibling(option);
-    each(node_8, 1, () => get(years), index, ($$anchor2, y) => {
-      var option_1 = root_92();
-      var text_14 = only_child(option_1, true);
-      var option_1_value = {};
+    var select = sibling(node_8, 4);
+    var node_9 = child(select);
+    {
+      var consequent_5 = ($$anchor2) => {
+        var option = root_92();
+        var text_16 = only_child(option, true);
+        option.value = option.__value = -1;
+        template_effect(($0) => set_text(text_16, $0), [
+          () => (get(t), untrack(() => get(t)("Custom", "Vlastn\xED")))
+        ]);
+        append($$anchor2, option);
+      };
+      if_block(node_9, ($$render) => {
+        if (get(range)) $$render(consequent_5);
+      });
+    }
+    var option_1 = sibling(node_9);
+    var text_17 = only_child(option_1, true);
+    option_1.value = option_1.__value = 0;
+    var node_10 = sibling(option_1);
+    each(node_10, 1, () => get(years), index, ($$anchor2, y) => {
+      var option_2 = root_102();
+      var text_18 = only_child(option_2, true);
+      var option_2_value = {};
       template_effect(() => {
-        set_text(text_14, get(y));
-        if (option_1_value !== (option_1_value = get(y))) {
-          option_1.value = (option_1.__value = option_1_value) ?? "";
+        set_text(text_18, get(y));
+        if (option_2_value !== (option_2_value = get(y))) {
+          option_2.value = (option_2.__value = option_2_value) ?? "";
         }
       });
-      append($$anchor2, option_1);
+      append($$anchor2, option_2);
     });
     reset(select);
+    var select_value;
     init_select2(select);
-    reset(div_5);
-    var node_9 = sibling(div_5, 2);
+    reset(div_6);
+    var node_11 = sibling(div_6, 2);
     {
-      var consequent_4 = ($$anchor2) => {
-        var p = root_102();
-        var text_15 = only_child(p);
+      var consequent_6 = ($$anchor2) => {
+        var p = root_112();
+        var text_19 = only_child(p);
         template_effect(
-          ($0, $1, $2) => set_text(text_15, `${(get(report), untrack(() => get(report).days.length)) ?? ""} / ${(get(report), untrack(() => get(report).span)) ?? ""}
+          ($0, $1, $2) => set_text(text_19, `${(get(report), untrack(() => get(report).days.length)) ?? ""} / ${(get(report), untrack(() => get(report).span)) ?? ""}
       ${$0 ?? ""} \xB7 ${$1 ?? ""} \u2013 ${$2 ?? ""}`),
           [
             () => (get(t), untrack(() => get(t)("days with records", "dn\xED se z\xE1znamy"))),
@@ -26847,70 +27755,70 @@ ${cue.notes ?? ""}`;
         );
         append($$anchor2, p);
       };
-      if_block(node_9, ($$render) => {
-        if (!get(demo) || !get(year)) $$render(consequent_4);
-      });
-    }
-    var node_10 = sibling(node_9, 2);
-    {
-      var consequent_5 = ($$anchor2) => {
-        var p_1 = root_112();
-        var text_16 = only_child(p_1, true);
-        template_effect(($0) => set_text(text_16, $0), [
-          () => (get(t), untrack(() => get(t)("Some records could not be read. Totals may be incomplete.", "N\u011Bkter\xE9 z\xE1znamy nelze p\u0159e\u010D\xEDst. Sou\u010Dty nemus\xED b\xFDt \xFApln\xE9.")))
-        ]);
-        append($$anchor2, p_1);
-      };
-      if_block(node_10, ($$render) => {
-        if (get(skipped)) $$render(consequent_5);
-      });
-    }
-    var node_11 = sibling(node_10, 2);
-    {
-      var consequent_6 = ($$anchor2) => {
-        var p_2 = root_112();
-        var text_17 = only_child(p_2, true);
-        template_effect(($0) => set_text(text_17, $0), [
-          () => (get(t), untrack(() => get(t)("UTC was used for records without a time zone.", "U z\xE1znam\u016F bez \u010Dasov\xE9ho p\xE1sma se pou\u017E\xEDv\xE1 UTC.")))
-        ]);
-        append($$anchor2, p_2);
-      };
       if_block(node_11, ($$render) => {
-        if (get(missingOffset)) $$render(consequent_6);
+        if (!get(demo) || !get(year)) $$render(consequent_6);
       });
     }
     var node_12 = sibling(node_11, 2);
     {
       var consequent_7 = ($$anchor2) => {
-        var p_3 = root_122();
-        var text_18 = child(p_3);
-        var button_8 = sibling(text_18);
-        var text_19 = only_child(button_8, true);
+        var p_1 = root_122();
+        var text_20 = only_child(p_1, true);
+        template_effect(($0) => set_text(text_20, $0), [
+          () => (get(t), untrack(() => get(t)("Some records could not be read. Totals may be incomplete.", "N\u011Bkter\xE9 z\xE1znamy nelze p\u0159e\u010D\xEDst. Sou\u010Dty nemus\xED b\xFDt \xFApln\xE9.")))
+        ]);
+        append($$anchor2, p_1);
+      };
+      if_block(node_12, ($$render) => {
+        if (get(skipped)) $$render(consequent_7);
+      });
+    }
+    var node_13 = sibling(node_12, 2);
+    {
+      var consequent_8 = ($$anchor2) => {
+        var p_2 = root_122();
+        var text_21 = only_child(p_2, true);
+        template_effect(($0) => set_text(text_21, $0), [
+          () => (get(t), untrack(() => get(t)("UTC was used for records without a time zone.", "U z\xE1znam\u016F bez \u010Dasov\xE9ho p\xE1sma se pou\u017E\xEDv\xE1 UTC.")))
+        ]);
+        append($$anchor2, p_2);
+      };
+      if_block(node_13, ($$render) => {
+        if (get(missingOffset)) $$render(consequent_8);
+      });
+    }
+    var node_14 = sibling(node_13, 2);
+    {
+      var consequent_9 = ($$anchor2) => {
+        var p_3 = root_132();
+        var text_22 = child(p_3);
+        var button_11 = sibling(text_22);
+        var text_23 = only_child(button_11, true);
         reset(p_3);
         template_effect(
           ($0, $1) => {
-            set_text(text_18, `${$0 ?? ""} `);
-            set_text(text_19, $1);
+            set_text(text_22, `${$0 ?? ""} `);
+            set_text(text_23, $1);
           },
           [
             () => (get(t), untrack(() => get(t)("Multiple sources detected. Daily totals are estimates.", "V\xEDce zdroj\u016F dat. Denn\xED sou\u010Dty jsou odhady."))),
             () => (get(t), untrack(() => get(t)("How it works", "Jak to funguje")))
           ]
         );
-        event("click", button_8, () => set(modal, "privacy"));
+        event("click", button_11, () => set(modal, "privacy"));
         append($$anchor2, p_3);
       };
-      if_block(node_12, ($$render) => {
-        if (get(multiple)) $$render(consequent_7);
+      if_block(node_14, ($$render) => {
+        if (get(multiple)) $$render(consequent_9);
       });
     }
-    var node_13 = sibling(node_12, 2);
+    var node_15 = sibling(node_14, 2);
     {
-      var consequent_8 = ($$anchor2) => {
-        var p_4 = root_13();
-        var text_20 = only_child(p_4);
+      var consequent_10 = ($$anchor2) => {
+        var p_4 = root_14();
+        var text_24 = only_child(p_4);
         template_effect(
-          ($0, $1) => set_text(text_20, `${(get(report), untrack(() => get(report).current)) ?? ""}
+          ($0, $1) => set_text(text_24, `${(get(report), untrack(() => get(report).current)) ?? ""}
       ${$0 ?? ""}
       ${(get(report), untrack(() => get(report).previous)) ?? ""} \xB7 ${$1 ?? ""}`),
           [
@@ -26921,80 +27829,80 @@ ${cue.notes ?? ""}`;
         append($$anchor2, p_4);
       };
       var d_1 = user_derived(() => (get(report), untrack(() => get(report).cards.some((c) => c.comparison))));
-      if_block(node_13, ($$render) => {
-        if (get(d_1)) $$render(consequent_8);
+      if_block(node_15, ($$render) => {
+        if (get(d_1)) $$render(consequent_10);
       });
     }
-    var div_6 = sibling(node_13, 2);
-    each(div_6, 5, () => (get(report), untrack(() => get(report).cards)), index, ($$anchor2, c, i) => {
-      var button_9 = root_18();
+    var div_7 = sibling(node_15, 2);
+    each(div_7, 5, () => (get(report), untrack(() => get(report).cards)), index, ($$anchor2, c, i) => {
+      var button_12 = root_19();
       let styles;
-      var div_7 = child(button_9);
-      var node_14 = child(div_7);
-      icon(node_14, () => (get(c), untrack(() => get(c).k)), () => 21);
-      var text_21 = sibling(node_14);
-      var span_2 = sibling(text_21, 3);
-      var node_15 = child(span_2);
-      icon(node_15, () => "next", () => 16);
+      var div_8 = child(button_12);
+      var node_16 = child(div_8);
+      icon(node_16, () => (get(c), untrack(() => get(c).k)), () => 21);
+      var text_25 = sibling(node_16);
+      var span_2 = sibling(text_25, 3);
+      var node_17 = child(span_2);
+      icon(node_17, () => "next", () => 16);
       reset(span_2);
-      reset(div_7);
-      var div_8 = sibling(div_7, 2);
-      var text_22 = child(div_8);
-      var small = sibling(text_22);
-      var text_23 = only_child(small, true);
       reset(div_8);
-      var node_16 = sibling(div_8, 2);
+      var div_9 = sibling(div_8, 2);
+      var text_26 = child(div_9);
+      var small = sibling(text_26);
+      var text_27 = only_child(small, true);
+      reset(div_9);
+      var node_18 = sibling(div_9, 2);
       {
-        var consequent_9 = ($$anchor3) => {
-          var div_9 = root_14();
-          var text_24 = only_child(div_9);
+        var consequent_11 = ($$anchor3) => {
+          var div_10 = root_15();
+          var text_28 = only_child(div_10);
           template_effect(
-            ($0, $1) => set_text(text_24, `${$0 ?? ""} \xB7 ${(get(c), untrack(() => get(c).list.length)) ?? ""}
+            ($0, $1) => set_text(text_28, `${$0 ?? ""} \xB7 ${(get(c), untrack(() => get(c).list.length)) ?? ""}
             ${$1 ?? ""}`),
             [
               () => (get(t), untrack(() => get(t)("Limited data", "M\xE1lo dat"))),
               () => (get(t), get(c), untrack(() => get(t)(get(c).list.length === 1 ? "day" : "days", "dn\xED")))
             ]
           );
-          append($$anchor3, div_9);
+          append($$anchor3, div_10);
         };
-        var consequent_10 = ($$anchor3) => {
-          var div_10 = root_15();
-          var b_1 = child(div_10);
-          var text_25 = only_child(b_1, true);
-          var text_26 = sibling(b_1);
-          reset(div_10);
+        var consequent_12 = ($$anchor3) => {
+          var div_11 = root_16();
+          var b_1 = child(div_11);
+          var text_29 = only_child(b_1, true);
+          var text_30 = sibling(b_1);
+          reset(div_11);
           template_effect(
             ($0) => {
-              set_text(text_25, (get(c), untrack(() => get(c).comparison.delta)));
-              set_text(text_26, ` ${$0 ?? ""}
+              set_text(text_29, (get(c), untrack(() => get(c).comparison.delta)));
+              set_text(text_30, ` ${$0 ?? ""}
             ${(get(report), untrack(() => get(report).previous)) ?? ""}`);
             },
             [() => (get(t), untrack(() => get(t)("vs.", "oproti")))]
           );
-          append($$anchor3, div_10);
+          append($$anchor3, div_11);
         };
         var alternate_3 = ($$anchor3) => {
-          var div_11 = root_16();
-          var text_27 = only_child(div_11);
+          var div_12 = root_17();
+          var text_31 = only_child(div_12);
           template_effect(
-            ($0) => set_text(text_27, `${(get(c), untrack(() => get(c).list.length)) ?? ""}
+            ($0) => set_text(text_31, `${(get(c), untrack(() => get(c).list.length)) ?? ""}
             ${$0 ?? ""}`),
             [
               () => (get(t), get(c), untrack(() => get(t)(get(c).list.length === 1 ? "day recorded" : "days recorded", "dn\xED se z\xE1znamy")))
             ]
           );
-          append($$anchor3, div_11);
+          append($$anchor3, div_12);
         };
-        if_block(node_16, ($$render) => {
-          if (get(c), get(year), untrack(() => get(c).sparse && !(get(year) && get(c).comparison))) $$render(consequent_9);
-          else if (get(year), get(c), untrack(() => get(year) && get(c).comparison)) $$render(consequent_10, 1);
+        if_block(node_18, ($$render) => {
+          if (get(c), get(year), untrack(() => get(c).sparse && !(get(year) && get(c).comparison))) $$render(consequent_11);
+          else if (get(year), get(c), untrack(() => get(year) && get(c).comparison)) $$render(consequent_12, 1);
           else $$render(alternate_3, -1);
         });
       }
-      var div_12 = sibling(node_16, 2);
-      each(div_12, 5, () => (get(c), untrack(() => get(c).bars)), index, ($$anchor3, n, j) => {
-        var i_1 = root_17();
+      var div_13 = sibling(node_18, 2);
+      each(div_13, 5, () => (get(c), untrack(() => get(c).bars)), index, ($$anchor3, n, j) => {
+        var i_1 = root_18();
         let styles_1;
         template_effect(
           ($0, $1) => {
@@ -27008,47 +27916,47 @@ ${cue.notes ?? ""}`;
         );
         append($$anchor3, i_1);
       });
-      reset(div_12);
-      var div_13 = sibling(div_12, 2);
-      var span_3 = child(div_13);
-      var text_28 = only_child(span_3, true);
-      var span_4 = sibling(span_3);
-      var text_29 = only_child(span_4, true);
       reset(div_13);
-      reset(button_9);
+      var div_14 = sibling(div_13, 2);
+      var span_3 = child(div_14);
+      var text_32 = only_child(span_3, true);
+      var span_4 = sibling(span_3);
+      var text_33 = only_child(span_4, true);
+      reset(div_14);
+      reset(button_12);
       template_effect(
         ($0) => {
-          styles = set_style(button_9, "", styles, { "--c": (get(c), untrack(() => get(c).color)) });
-          set_text(text_21, `${(get(c), untrack(() => get(c).name)) ?? ""} `);
-          set_text(text_22, `${(get(c), untrack(() => get(c).value)) ?? ""} `);
-          set_text(text_23, (get(c), untrack(() => get(c).unit)));
-          set_text(text_28, (get(labels), untrack(() => get(labels)[0])));
-          set_text(text_29, $0);
+          styles = set_style(button_12, "", styles, { "--c": (get(c), untrack(() => get(c).color)) });
+          set_text(text_25, `${(get(c), untrack(() => get(c).name)) ?? ""} `);
+          set_text(text_26, `${(get(c), untrack(() => get(c).value)) ?? ""} `);
+          set_text(text_27, (get(c), untrack(() => get(c).unit)));
+          set_text(text_32, (get(labels), untrack(() => get(labels)[0])));
+          set_text(text_33, $0);
         },
         [
           () => (get(labels), untrack(() => get(labels).length > 1 ? get(labels).at(-1) : ""))
         ]
       );
-      event("click", button_9, () => {
+      event("click", button_12, () => {
         set(index2, i);
         set(modal, "detail");
       });
-      append($$anchor2, button_9);
+      append($$anchor2, button_12);
     });
-    reset(div_6);
-    var node_17 = sibling(div_6, 2);
+    reset(div_7);
+    var node_19 = sibling(div_7, 2);
     {
-      var consequent_11 = ($$anchor2) => {
-        var details = root_19();
+      var consequent_13 = ($$anchor2) => {
+        var details = root_20();
         var summary_1 = child(details);
-        var text_30 = only_child(summary_1);
+        var text_34 = only_child(summary_1);
         var p_5 = sibling(summary_1, 2);
-        var text_31 = only_child(p_5, true);
+        var text_35 = only_child(p_5, true);
         reset(details);
         template_effect(
           ($0, $1) => {
-            set_text(text_30, `${$0 ?? ""} (${(get(report), untrack(() => get(report).hidden.length)) ?? ""})`);
-            set_text(text_31, $1);
+            set_text(text_34, `${$0 ?? ""} (${(get(report), untrack(() => get(report).hidden.length)) ?? ""})`);
+            set_text(text_35, $1);
           },
           [
             () => (get(t), untrack(() => get(t)("Hidden zero-only metrics", "Skryt\xE9 nulov\xE9 metriky"))),
@@ -27057,17 +27965,34 @@ ${cue.notes ?? ""}`;
         );
         append($$anchor2, details);
       };
-      if_block(node_17, ($$render) => {
-        if (get(report), untrack(() => get(report).hidden.length)) $$render(consequent_11);
+      if_block(node_19, ($$render) => {
+        if (get(report), untrack(() => get(report).hidden.length)) $$render(consequent_13);
       });
     }
-    var node_18 = sibling(node_17, 2);
+    var node_20 = sibling(node_19, 2);
     {
-      var consequent_13 = ($$anchor2) => {
-        var fragment_3 = root_24();
-        var node_19 = first_child(fragment_3);
-        key(node_19, () => get(report), ($$anchor3) => {
-          Highlights($$anchor3, {
+      var consequent_15 = ($$anchor2) => {
+        var fragment_3 = root_26();
+        var node_21 = first_child(fragment_3);
+        key(node_21, () => get(report), ($$anchor3) => {
+          var fragment_4 = root_21();
+          var node_22 = first_child(fragment_4);
+          Discover(node_22, {
+            get insights() {
+              return get(discovery);
+            },
+            get report() {
+              return get(report);
+            },
+            get t() {
+              return get(t);
+            },
+            get cz() {
+              return cz();
+            }
+          });
+          var node_23 = sibling(node_22);
+          Highlights(node_23, {
             get report() {
               return get(report);
             },
@@ -27082,67 +28007,70 @@ ${cue.notes ?? ""}`;
               return get(months);
             }
           });
+          append($$anchor3, fragment_4);
         });
-        var section_1 = sibling(node_19, 2);
-        var div_14 = child(section_1);
-        var h2_1 = child(div_14);
-        var text_32 = only_child(h2_1, true);
+        var section_1 = sibling(node_21, 2);
+        var div_15 = child(section_1);
+        var h2_1 = child(div_15);
+        var text_36 = only_child(h2_1, true);
         var select_1 = sibling(h2_1, 4);
         each(select_1, 5, () => (get(report), untrack(() => get(report).cards)), index, ($$anchor3, c, i) => {
-          var option_2 = root_92();
-          var text_33 = only_child(option_2, true);
-          option_2.value = option_2.__value = i;
-          template_effect(() => set_text(text_33, (get(c), untrack(() => get(c).name))));
-          append($$anchor3, option_2);
+          var option_3 = root_102();
+          var text_37 = only_child(option_3, true);
+          option_3.value = option_3.__value = i;
+          template_effect(() => set_text(text_37, (get(c), untrack(() => get(c).name))));
+          append($$anchor3, option_3);
         });
         reset(select_1);
         init_select2(select_1);
-        reset(div_14);
-        var div_15 = sibling(div_14, 2);
-        each(div_15, 5, () => (get(report), untrack(() => get(report).timeline)), index, ($$anchor3, y) => {
-          var fragment_5 = root_23();
-          var node_20 = first_child(fragment_5);
+        reset(div_15);
+        var div_16 = sibling(div_15, 2);
+        each(div_16, 5, () => (get(report), untrack(() => get(report).timeline)), index, ($$anchor3, y) => {
+          var fragment_5 = root_25();
+          var node_24 = first_child(fragment_5);
           {
-            var consequent_12 = ($$anchor4) => {
-              var button_10 = root_20();
-              var text_34 = child(button_10);
-              var node_21 = sibling(text_34);
-              icon(node_21, () => "next", () => 14);
-              reset(button_10);
+            var consequent_14 = ($$anchor4) => {
+              var button_13 = root_222();
+              var text_38 = child(button_13);
+              var node_25 = sibling(text_38);
+              icon(node_25, () => "next", () => 14);
+              reset(button_13);
               template_effect(
                 ($0) => {
-                  button_10.disabled = $0;
-                  set_text(text_34, `${get(y) ?? ""} `);
+                  button_13.disabled = $0;
+                  set_text(text_38, `${get(y) ?? ""} `);
                 },
                 [
                   () => (get(years), get(y), untrack(() => !get(years).includes(get(y))))
                 ]
               );
-              event("click", button_10, () => {
+              event("click", button_13, () => {
+                set(range, null);
+                set(hiddenSlides, []);
                 set(year, get(y));
                 set(index2, set(slide, 0));
               });
-              append($$anchor4, button_10);
+              append($$anchor4, button_13);
             };
-            if_block(node_20, ($$render) => {
-              if (!get(year)) $$render(consequent_12);
+            if_block(node_24, ($$render) => {
+              if (!get(year)) $$render(consequent_14);
             });
           }
-          var div_16 = sibling(node_20, 2);
+          var div_17 = sibling(node_24, 2);
           let styles_2;
           each(
-            div_16,
+            div_17,
             5,
             () => (deep_read_state(calendar), get(y), untrack(() => calendar(get(y)))),
             index,
             ($$anchor4, d, i) => {
               const record = derived_safe_equal(() => (get(records), get(d), untrack(() => get(records).get(get(d)))));
-              var div_17 = root_21();
+              var div_18 = root_232();
               let styles_3;
               template_effect(
                 ($0, $1) => {
-                  set_attribute2(div_17, "title", $0);
-                  styles_3 = set_style(div_17, "", styles_3, {
+                  set_attribute2(div_18, "title", $0);
+                  styles_3 = set_style(div_18, "", styles_3, {
                     "grid-row": $1,
                     background: (deep_read_state(get(record)), get(card), untrack(() => get(record) ? get(card).color : "#353538")),
                     opacity: (deep_read_state(get(record)), get(card), untrack(() => get(record)?.[get(card).k] != null ? 0.15 + 0.85 * get(record)[get(card).k] / (get(card).peak[get(card).k] || 1) : 1))
@@ -27153,29 +28081,29 @@ ${cue.notes ?? ""}`;
                   () => (i, get(d), untrack(() => i === 0 ? (new Date(get(d)).getUTCDay() + 6) % 7 + 1 : "auto"))
                 ]
               );
-              append($$anchor4, div_17);
+              append($$anchor4, div_18);
             }
           );
-          reset(div_16);
-          var div_18 = sibling(div_16, 2);
-          each(div_18, 5, () => get(months), index, ($$anchor4, m) => {
-            var span_5 = root_222();
-            var text_35 = only_child(span_5, true);
-            template_effect(() => set_text(text_35, get(m)));
+          reset(div_17);
+          var div_19 = sibling(div_17, 2);
+          each(div_19, 5, () => get(months), index, ($$anchor4, m) => {
+            var span_5 = root_24();
+            var text_39 = only_child(span_5, true);
+            template_effect(() => set_text(text_39, get(m)));
             append($$anchor4, span_5);
           });
-          reset(div_18);
-          template_effect(() => styles_2 = set_style(div_16, "", styles_2, { "--c": (get(card), untrack(() => get(card).color)) }));
+          reset(div_19);
+          template_effect(() => styles_2 = set_style(div_17, "", styles_2, { "--c": (get(card), untrack(() => get(card).color)) }));
           append($$anchor3, fragment_5);
         });
-        reset(div_15);
-        var p_6 = sibling(div_15, 2);
-        var text_36 = only_child(p_6);
+        reset(div_16);
+        var p_6 = sibling(div_16, 2);
+        var text_40 = only_child(p_6);
         reset(section_1);
         template_effect(
           ($0, $1, $2, $3, $4) => {
-            set_text(text_32, $0);
-            set_text(text_36, `${(get(card), untrack(() => get(card).list.length)) ?? ""}
+            set_text(text_36, $0);
+            set_text(text_40, `${(get(card), untrack(() => get(card).list.length)) ?? ""}
         ${$1 ?? ""} \xB7 ${$2 ?? ""}
         ${$3 ?? ""}
         ${(get(card), untrack(() => get(card).unit)) ?? ""} \xB7 ${$4 ?? ""}`);
@@ -27192,231 +28120,408 @@ ${cue.notes ?? ""}`;
         append($$anchor2, fragment_3);
       };
       var alternate_4 = ($$anchor2) => {
-        var p_7 = root_25();
-        var text_37 = only_child(p_7, true);
-        template_effect(($0) => set_text(text_37, $0), [
+        var p_7 = root_27();
+        var text_41 = only_child(p_7, true);
+        template_effect(($0) => set_text(text_41, $0), [
           () => (get(t), untrack(() => get(t)("All readings in this period are zero. Try another year or All time.", "V tomto obdob\xED jsou jen nulov\xE9 hodnoty. Zkus jin\xFD rok nebo Celkem.")))
         ]);
         append($$anchor2, p_7);
       };
-      if_block(node_18, ($$render) => {
-        if (get(card)) $$render(consequent_13);
+      if_block(node_20, ($$render) => {
+        if (get(card)) $$render(consequent_15);
         else $$render(alternate_4, -1);
       });
     }
-    var footer = sibling(node_18, 2);
-    var button_11 = child(footer);
-    var node_22 = child(button_11);
-    icon(node_22, () => "info", () => 16);
-    var text_38 = sibling(node_22, 1, true);
-    reset(button_11);
+    var footer = sibling(node_20, 2);
+    var button_14 = child(footer);
+    var node_26 = child(button_14);
+    icon(node_26, () => "info", () => 16);
+    var text_42 = sibling(node_26, 1, true);
+    reset(button_14);
     reset(footer);
     reset(div_1);
     var dialog_1 = sibling(div_1, 2);
     let classes;
-    var node_23 = child(dialog_1);
+    var node_27 = child(dialog_1);
     {
-      var consequent_17 = ($$anchor2) => {
-        var div_19 = root_31();
+      var consequent_20 = ($$anchor2) => {
+        var div_20 = root_34();
         let classes_1;
         let styles_4;
-        var div_20 = child(div_19);
-        each(div_20, 5, () => (get(report), untrack(() => get(report).stories)), index, ($$anchor3, _, i) => {
-          var div_21 = root_26();
-          var b_2 = child(div_21);
+        var div_21 = child(div_20);
+        each(div_21, 5, () => get(playlist), index, ($$anchor3, _, i) => {
+          var div_22 = root_28();
+          var b_2 = child(div_22);
           let styles_5;
-          reset(div_21);
+          reset(div_22);
           template_effect(() => styles_5 = set_style(b_2, "", styles_5, {
-            width: (i < get(slide) ? 100 : i > get(slide) ? 0 : get(elapsed) / 80) + "%"
+            width: (i < get(slide) ? 100 : i > get(slide) ? 0 : get(elapsed) / 50) + "%"
           }));
-          append($$anchor3, div_21);
+          append($$anchor3, div_22);
         });
-        reset(div_20);
-        var div_22 = sibling(div_20, 2);
-        var strong = child(div_22);
-        var text_39 = only_child(strong);
-        var button_12 = sibling(strong, 4);
-        var svg_3 = child(button_12);
-        var node_24 = sibling(child(svg_3), 3);
+        reset(div_21);
+        var div_23 = sibling(div_21, 2);
+        var strong = child(div_23);
+        var text_43 = only_child(strong);
+        var button_15 = sibling(strong, 4);
+        var svg_3 = child(button_15);
+        var node_28 = sibling(child(svg_3), 3);
         {
-          var consequent_14 = ($$anchor3) => {
-            var path_2 = root_27();
+          var consequent_16 = ($$anchor3) => {
+            var path_2 = root_29();
             append($$anchor3, path_2);
           };
-          if_block(node_24, ($$render) => {
-            if (!get(sound)) $$render(consequent_14);
+          if_block(node_28, ($$render) => {
+            if (!get(sound)) $$render(consequent_16);
           });
         }
         reset(svg_3);
-        reset(button_12);
-        var button_13 = sibling(button_12, 2);
-        var node_25 = child(button_13);
-        icon(node_25, () => get(paused) ? "play" : "pause");
-        reset(button_13);
-        var button_14 = sibling(button_13, 2);
-        var node_26 = child(button_14);
-        icon(node_26, () => "save");
-        reset(button_14);
-        var button_15 = sibling(button_14, 2);
-        var node_27 = child(button_15);
-        icon(node_27, () => "close");
         reset(button_15);
-        reset(div_22);
-        var button_16 = sibling(div_22, 2);
-        var node_28 = child(button_16);
-        icon(node_28, () => "save", () => 16);
-        var span_6 = sibling(node_28, 2);
-        var text_40 = only_child(span_6, true);
+        var button_16 = sibling(button_15, 2);
+        var node_29 = child(button_16);
+        icon(node_29, () => get(paused) ? "play" : "pause");
         reset(button_16);
-        var node_29 = sibling(button_16, 2);
+        var button_17 = sibling(button_16, 2);
+        var node_30 = child(button_17);
+        icon(node_30, () => "save");
+        reset(button_17);
+        var button_18 = sibling(button_17, 2);
+        var node_31 = child(button_18);
+        icon(node_31, () => "close");
+        reset(button_18);
+        reset(div_23);
+        var button_19 = sibling(div_23, 2);
+        var node_32 = child(button_19);
+        icon(node_32, () => "save", () => 16);
+        var span_6 = sibling(node_32, 2);
+        var text_44 = only_child(span_6, true);
+        reset(button_19);
+        var node_33 = sibling(button_19, 2);
         {
-          var consequent_15 = ($$anchor3) => {
-            var small_1 = root_28();
-            var text_41 = only_child(small_1, true);
-            template_effect(($0) => set_text(text_41, $0), [
+          var consequent_17 = ($$anchor3) => {
+            var small_1 = root_30();
+            var text_45 = only_child(small_1, true);
+            template_effect(($0) => set_text(text_45, $0), [
               () => (get(t), untrack(() => get(t)("Video encoding failed. Try muting music or using a recent desktop Chrome or Edge.", "Video se nepoda\u0159ilo ulo\u017Eit. Zkus vypnout hudbu nebo pou\u017Eij aktu\xE1ln\xED Chrome \u010Di Edge na po\u010D\xEDta\u010Di.")))
             ]);
             append($$anchor3, small_1);
           };
-          if_block(node_29, ($$render) => {
-            if (get(exportFailed)) $$render(consequent_15);
+          if_block(node_33, ($$render) => {
+            if (get(exportFailed)) $$render(consequent_17);
           });
         }
-        var node_30 = sibling(node_29, 2);
-        key(node_30, () => get(slide), ($$anchor3) => {
-          var div_23 = root_30();
-          var button_17 = child(div_23);
-          var node_31 = sibling(button_17, 2);
+        var node_34 = sibling(node_33, 2);
+        key(node_34, () => get(slide), ($$anchor3) => {
+          var div_24 = root_332();
+          let classes_2;
+          var button_20 = child(div_24);
+          var node_35 = sibling(button_20, 2);
           {
-            var consequent_16 = ($$anchor4) => {
-              var canvas_4 = root_29();
-              action(canvas_4, ($$node, $$action_arg) => connect?.($$node, $$action_arg), () => get(slide) % 4);
+            var consequent_18 = ($$anchor4) => {
+              var canvas_4 = root_31();
+              action(canvas_4, ($$node, $$action_arg) => reveal?.($$node, $$action_arg), () => get(story));
               append($$anchor4, canvas_4);
             };
+            var consequent_19 = ($$anchor4) => {
+              var canvas_5 = root_322();
+              action(canvas_5, ($$node, $$action_arg) => connect?.($$node, $$action_arg), () => get(slide) % 4);
+              append($$anchor4, canvas_5);
+            };
             var alternate_5 = ($$anchor4) => {
-              var div_24 = root_21();
+              var div_25 = root_232();
               let styles_6;
-              each(div_24, 4, () => Array(20), index, ($$anchor5, _, i) => {
-                var i_2 = root_17();
+              each(div_25, 4, () => Array(20), index, ($$anchor5, _, i) => {
+                var i_2 = root_18();
                 set_style(i_2, "", {}, { "--i": i });
                 append($$anchor5, i_2);
               });
-              reset(div_24);
+              reset(div_25);
               template_effect(() => {
-                set_class(div_24, 1, `orb type${get(slide) % 4}`);
-                styles_6 = set_style(div_24, "", styles_6, { transform: "rotate(" + get(slide) * 32 + "deg)" });
+                set_class(div_25, 1, `orb type${get(slide) % 4}`);
+                styles_6 = set_style(div_25, "", styles_6, { transform: "rotate(" + get(slide) * 32 + "deg)" });
               });
-              append($$anchor4, div_24);
+              append($$anchor4, div_25);
             };
-            if_block(node_31, ($$render) => {
-              if (google()) $$render(consequent_16);
+            if_block(node_35, ($$render) => {
+              if (get(story), untrack(() => get(story).art)) $$render(consequent_18);
+              else if (google()) $$render(consequent_19, 1);
               else $$render(alternate_5, -1);
             });
           }
-          var h2_2 = sibling(node_31, 2);
-          var text_42 = only_child(h2_2, true);
+          var h2_2 = sibling(node_35, 2);
+          var text_46 = only_child(h2_2, true);
           var strong_1 = sibling(h2_2, 2);
           let styles_7;
-          var text_43 = only_child(strong_1, true);
+          var text_47 = only_child(strong_1, true);
+          action(strong_1, ($$node, $$action_arg) => countUp?.($$node, $$action_arg), () => ({ value: get(story).value, cz: cz() }));
           var p_8 = sibling(strong_1, 2);
-          var text_44 = only_child(p_8, true);
-          reset(div_23);
+          var text_48 = only_child(p_8, true);
+          reset(div_24);
           template_effect(
             ($0, $1) => {
-              set_attribute2(button_17, "aria-label", $0);
-              set_text(text_42, (get(story), untrack(() => get(story).title)));
+              classes_2 = set_class(div_24, 1, "scene", null, classes_2, { finale: get(story).summary });
+              set_attribute2(button_20, "aria-label", $0);
+              set_text(text_46, (get(story), untrack(() => get(story).title)));
               styles_7 = set_style(strong_1, "", styles_7, { "font-size": $1 });
-              set_text(text_43, (get(story), untrack(() => get(story).value)));
-              set_text(text_44, (get(story), untrack(() => get(story).sub)));
+              set_text(text_47, (get(story), untrack(() => get(story).value)));
+              set_text(text_48, (get(story), untrack(() => get(story).sub)));
             },
             [
               () => (get(t), untrack(() => get(t)("Advance slide", "Dal\u0161\xED sn\xEDmek"))),
               () => (get(story), untrack(() => "min(" + Math.min(16, 138 / get(story).value.length) + "cqw, 9dvh)"))
             ]
           );
-          event("click", button_17, () => {
+          event("click", button_20, () => {
             if (!get(swiped)) go(1);
             set(swiped, false);
           });
-          append($$anchor3, div_23);
+          append($$anchor3, div_24);
         });
-        var div_25 = sibling(node_30, 2);
-        var button_18 = child(div_25);
-        var node_32 = child(button_18);
-        icon(node_32, () => "prev");
-        reset(button_18);
-        var button_19 = sibling(button_18);
-        var button_20 = sibling(button_19);
-        var node_33 = child(button_20);
-        icon(node_33, () => (get(slide), get(report), untrack(() => get(slide) === get(report).stories.length - 1 ? "close" : "next")));
-        reset(button_20);
-        reset(div_25);
-        reset(div_19);
+        var div_26 = sibling(node_34, 2);
+        var button_21 = child(div_26);
+        var node_36 = child(button_21);
+        icon(node_36, () => "prev");
+        reset(button_21);
+        var button_22 = sibling(button_21);
+        var button_23 = sibling(button_22);
+        var node_37 = child(button_23);
+        icon(node_37, () => (get(slide), get(playlist), untrack(() => get(slide) === get(playlist).length - 1 ? "close" : "next")));
+        reset(button_23);
+        reset(div_26);
+        reset(div_20);
         template_effect(
           ($0, $1, $2) => {
-            classes_1 = set_class(div_19, 1, "storybody", null, classes_1, { paused: get(paused) });
-            styles_4 = set_style(div_19, "", styles_4, { "--c": (get(story), untrack(() => get(story).color)) });
-            set_text(text_39, `${get(period) ?? ""} ${get(demo) ? "\xB7 DEMO" : ""}`);
-            set_attribute2(button_12, "aria-label", $0);
-            set_attribute2(button_12, "title", $1);
-            set_attribute2(button_12, "aria-pressed", get(sound));
-            button_12.disabled = !!get(exporting);
-            button_13.disabled = !!get(exporting);
+            classes_1 = set_class(div_20, 1, "storybody", null, classes_1, { paused: get(paused) });
+            styles_4 = set_style(div_20, "", styles_4, { "--c": (get(story), untrack(() => get(story).color)) });
+            set_text(text_43, `${get(period) ?? ""} ${get(demo) ? "\xB7 DEMO" : ""}`);
+            set_attribute2(button_15, "aria-label", $0);
+            set_attribute2(button_15, "title", $1);
+            set_attribute2(button_15, "aria-pressed", get(sound));
+            button_15.disabled = !!get(exporting);
             button_16.disabled = !!get(exporting);
-            set_text(text_40, $2);
-            button_18.disabled = !get(slide);
+            button_19.disabled = !!get(exporting);
+            set_text(text_44, $2);
+            button_21.disabled = !get(slide);
           },
           [
             () => (get(t), untrack(() => get(t)("Music", "Hudba"))),
             () => (get(t), untrack(() => get(t)("Music in story and video", "Hudba v p\u0159\xEDb\u011Bhu a videu"))),
-            () => (get(exporting), get(t), get(completed), get(report), untrack(() => get(exporting) ? get(t)("Keep open", "Nezav\xEDrej") + " " + get(completed) + " / " + get(report).stories.length : get(t)("Save video", "Ulo\u017Eit video") + " \xB7 " + get(report).stories.length * 5 + " s"))
+            () => (get(exporting), get(t), get(completed), get(playlist), untrack(() => get(exporting) ? get(t)("Keep open", "Nezav\xEDrej") + " " + get(completed) + " / " + get(playlist).length : get(t)("Save video", "Ulo\u017Eit video") + " \xB7 " + get(playlist).length * 5 + " s"))
           ]
         );
-        event("click", button_12, () => set(sound, !get(sound)));
-        event("click", button_13, () => set(paused, !get(paused)));
-        event("click", button_14, () => {
+        event("click", button_15, () => {
+          if (get(track) === "silent") set(track, "pulse");
+          set(sound, !get(sound));
+        });
+        event("click", button_16, () => set(paused, !get(paused)));
+        event("click", button_17, () => {
           set(paused, true);
           save2(get(story), get(period), get(slide), get(demo), google(), get(xiaomi), get(takeout) ? get(providerName) : "");
         });
-        event("click", button_15, close);
-        event("click", button_16, downloadStory);
-        event("click", button_18, () => go(-1));
-        event("click", button_19, home);
-        event("click", button_20, () => go(1));
-        event("touchstart", div_19, (e) => {
+        event("click", button_18, close);
+        event("click", button_19, downloadStory);
+        event("click", button_21, () => go(-1));
+        event("click", button_22, home);
+        event("click", button_23, () => go(1));
+        event("touchstart", div_20, (e) => {
           set(swiped, false);
           set(touch, e.touches[0].clientX);
         });
-        event("touchend", div_19, (e) => {
+        event("touchend", div_20, (e) => {
           const delta = e.changedTouches[0].clientX - get(touch);
           if (Math.abs(delta) > 45 && !e.target.closest("button")) {
             set(swiped, true);
             go(delta < 0 ? 1 : -1);
           }
         });
-        append($$anchor2, div_19);
+        append($$anchor2, div_20);
       };
       var alternate_8 = ($$anchor2) => {
-        var fragment_6 = root_46();
-        var button_21 = first_child(fragment_6);
-        var node_34 = child(button_21);
-        icon(node_34, () => "close");
-        reset(button_21);
-        var node_35 = sibling(button_21, 2);
+        var fragment_6 = root_532();
+        var button_24 = first_child(fragment_6);
+        var node_38 = child(button_24);
+        icon(node_38, () => "close");
+        reset(button_24);
+        var node_39 = sibling(button_24, 2);
         {
-          var consequent_18 = ($$anchor3) => {
-            var fragment_7 = root_322();
+          var consequent_21 = ($$anchor3) => {
+            var fragment_7 = root_35();
             var h2_3 = first_child(fragment_7);
-            var text_45 = only_child(h2_3, true);
-            var p_9 = sibling(h2_3, 2);
-            var text_46 = only_child(p_9, true);
-            var button_22 = sibling(p_9, 2);
-            var text_47 = only_child(button_22, true);
+            var text_49 = only_child(h2_3, true);
+            var div_27 = sibling(h2_3, 2);
+            var label_1 = child(div_27);
+            var text_50 = child(label_1, true);
+            var input_1 = sibling(text_50);
+            remove_input_defaults(input_1);
+            reset(label_1);
+            var label_2 = sibling(label_1, 2);
+            var text_51 = child(label_2, true);
+            var input_2 = sibling(text_51);
+            remove_input_defaults(input_2);
+            reset(label_2);
+            var p_9 = sibling(label_2, 2);
+            var text_52 = only_child(p_9);
+            var button_25 = sibling(p_9, 2);
+            var text_53 = only_child(button_25, true);
+            reset(div_27);
+            template_effect(
+              ($0, $1, $2, $3, $4) => {
+                set_text(text_49, $0);
+                set_text(text_50, $1);
+                set_text(text_51, $2);
+                set_text(text_52, `${(get(matching), untrack(() => get(matching).length)) ?? ""} ${$3 ?? ""}`);
+                button_25.disabled = (get(matching), get(from), get(to), untrack(() => !get(matching).length || !get(from) || !get(to)));
+                set_text(text_53, $4);
+              },
+              [
+                () => (get(t), untrack(() => get(t)("Custom dates", "Vlastn\xED obdob\xED"))),
+                () => (get(t), untrack(() => get(t)("From", "Od"))),
+                () => (get(t), untrack(() => get(t)("Through", "Do"))),
+                () => (get(t), untrack(() => get(t)("recorded days", "dn\xED se z\xE1znamy"))),
+                () => (get(t), untrack(() => get(t)("Apply", "Pou\u017E\xEDt")))
+              ]
+            );
+            bind_value(input_1, () => get(from), ($$value) => set(from, $$value));
+            bind_value(input_2, () => get(to), ($$value) => set(to, $$value));
+            event("click", button_25, applyDates);
+            append($$anchor3, fragment_7);
+          };
+          var consequent_23 = ($$anchor3) => {
+            var fragment_8 = root_38();
+            var h2_4 = first_child(fragment_8);
+            var text_54 = only_child(h2_4, true);
+            var div_28 = sibling(h2_4, 2);
+            var label_3 = child(div_28);
+            var text_55 = child(label_3, true);
+            var select_2 = sibling(text_55);
+            var option_4 = child(select_2);
+            var text_56 = only_child(option_4, true);
+            option_4.value = option_4.__value = "full";
+            var option_5 = sibling(option_4);
+            var text_57 = only_child(option_5, true);
+            option_5.value = option_5.__value = "short";
+            reset(select_2);
+            init_select2(select_2);
+            reset(label_3);
+            var label_4 = sibling(label_3, 2);
+            var text_58 = child(label_4, true);
+            var select_3 = sibling(text_58);
+            var option_6 = child(select_3);
+            option_6.value = option_6.__value = "pulse";
+            var option_7 = sibling(option_6);
+            option_7.value = option_7.__value = "night";
+            var option_8 = sibling(option_7);
+            var text_59 = only_child(option_8, true);
+            option_8.value = option_8.__value = "silent";
+            reset(select_3);
+            init_select2(select_3);
+            reset(label_4);
+            var label_5 = sibling(label_4, 2);
+            var input_3 = child(label_5);
+            remove_input_defaults(input_3);
+            var text_60 = sibling(input_3, 1, true);
+            reset(label_5);
+            var small_2 = sibling(label_5, 2);
+            var text_61 = only_child(small_2, true);
+            var div_29 = sibling(small_2, 2);
+            var button_26 = child(div_29);
+            var text_62 = only_child(button_26, true);
+            var button_27 = sibling(button_26, 2);
+            var text_63 = only_child(button_27, true);
+            reset(div_29);
+            var div_30 = sibling(div_29, 2);
+            each(div_30, 5, () => get(candidates), index, ($$anchor4, item) => {
+              var label_6 = root_36();
+              var input_4 = child(label_6);
+              remove_input_defaults(input_4);
+              var span_7 = sibling(input_4);
+              var text_64 = child(span_7, true);
+              var small_3 = sibling(text_64);
+              var text_65 = only_child(small_3);
+              reset(span_7);
+              reset(label_6);
+              template_effect(
+                ($0) => {
+                  set_checked(input_4, $0);
+                  set_text(text_64, (get(item), untrack(() => get(item).title)));
+                  set_text(text_65, `${(get(item), untrack(() => get(item).value)) ?? ""} \xB7 ${(get(item), untrack(() => get(item).sub)) ?? ""}`);
+                },
+                [
+                  () => (get(hiddenSlides), get(item), untrack(() => !get(hiddenSlides).includes(get(item).id)))
+                ]
+              );
+              event("change", input_4, (e) => set(hiddenSlides, e.currentTarget.checked ? get(hiddenSlides).filter((id) => id !== get(item).id) : [...get(hiddenSlides), get(item).id]));
+              append($$anchor4, label_6);
+            });
+            reset(div_30);
+            var node_40 = sibling(div_30, 2);
+            {
+              var consequent_22 = ($$anchor4) => {
+                var small_4 = root_37();
+                var text_66 = only_child(small_4, true);
+                template_effect(($0) => set_text(text_66, $0), [
+                  () => (get(t), untrack(() => get(t)("Only the day count will appear.", "Zobraz\xED se jen po\u010Det dn\xED.")))
+                ]);
+                append($$anchor4, small_4);
+              };
+              if_block(node_40, ($$render) => {
+                if (get(chosen), untrack(() => !get(chosen).length)) $$render(consequent_22);
+              });
+            }
+            var button_28 = sibling(node_40, 2);
+            var text_67 = only_child(button_28);
+            reset(div_28);
+            template_effect(
+              ($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10) => {
+                set_text(text_54, $0);
+                set_text(text_55, $1);
+                set_text(text_56, $2);
+                set_text(text_57, $3);
+                set_text(text_58, $4);
+                set_text(text_59, $5);
+                set_text(text_60, $6);
+                set_text(text_61, $7);
+                set_text(text_62, $8);
+                set_text(text_63, $9);
+                set_text(text_67, `${$10 ?? ""} \xB7 ${(get(playlist), untrack(() => get(playlist).length * 5)) ?? ""} s`);
+              },
+              [
+                () => (get(t), untrack(() => get(t)("Edit story", "Upravit p\u0159\xEDb\u011Bh"))),
+                () => (get(t), untrack(() => get(t)("Length", "D\xE9lka"))),
+                () => (get(t), untrack(() => get(t)("Full story", "Cel\xFD p\u0159\xEDb\u011Bh"))),
+                () => (get(t), untrack(() => get(t)("Quick recap", "Kr\xE1tk\xFD souhrn"))),
+                () => (get(t), untrack(() => get(t)("Music", "Hudba"))),
+                () => (get(t), untrack(() => get(t)("Silent", "Bez hudby"))),
+                () => (get(t), untrack(() => get(t)("Hide sensitive slides", "Skr\xFDt citliv\xE9 sn\xEDmky"))),
+                () => (get(t), untrack(() => get(t)("Hides heart rate, sleep, headphone levels and calories. Review the remaining details before sharing.", "Skryje tep, sp\xE1nek, hlasitost sluch\xE1tek a kalorie. P\u0159ed sd\xEDlen\xEDm zkontroluj zb\xFDvaj\xEDc\xED \xFAdaje."))),
+                () => (get(t), untrack(() => get(t)("Select all", "Vybrat v\u0161e"))),
+                () => (get(t), untrack(() => get(t)("Clear selection", "Zru\u0161it v\xFDb\u011Br"))),
+                () => (get(t), untrack(() => get(t)("Preview", "N\xE1hled")))
+              ]
+            );
+            bind_select_value(select_2, () => get(mode), ($$value) => set(mode, $$value));
+            event("change", select_2, () => set(hiddenSlides, []));
+            bind_select_value(select_3, () => get(track), ($$value) => set(track, $$value));
+            event("change", select_3, () => queueMicrotask(switchTrack));
+            bind_checked(input_3, () => get(protect), ($$value) => set(protect, $$value));
+            event("click", button_26, () => set(hiddenSlides, get(hiddenSlides).filter((id) => !get(candidates).some((s) => s.id === id))));
+            event("click", button_27, () => set(hiddenSlides, get(allSlides).map((s) => s.id)));
+            event("click", button_28, play);
+            append($$anchor3, fragment_8);
+          };
+          var consequent_24 = ($$anchor3) => {
+            var fragment_9 = root_39();
+            var h2_5 = first_child(fragment_9);
+            var text_68 = only_child(h2_5, true);
+            var p_10 = sibling(h2_5, 2);
+            var text_69 = only_child(p_10, true);
+            var button_29 = sibling(p_10, 2);
+            var text_70 = only_child(button_29, true);
             template_effect(
               ($0, $1, $2) => {
-                set_text(text_45, $0);
-                set_text(text_46, $1);
-                set_text(text_47, $2);
+                set_text(text_68, $0);
+                set_text(text_69, $1);
+                set_text(text_70, $2);
               },
               [
                 () => (get(t), untrack(() => get(t)("Switch platform?", "Zm\u011Bnit platformu?"))),
@@ -27424,55 +28529,55 @@ ${cue.notes ?? ""}`;
                 () => (get(t), untrack(() => get(t)("Clear and switch", "Vymazat a p\u0159epnout")))
               ]
             );
-            event("click", button_22, () => {
+            event("click", button_29, () => {
               reset2();
               back()();
             });
-            append($$anchor3, fragment_7);
+            append($$anchor3, fragment_9);
           };
-          var consequent_19 = ($$anchor3) => {
-            var fragment_8 = root_33();
-            var h2_4 = first_child(fragment_8);
-            var text_48 = only_child(h2_4, true);
-            var p_10 = sibling(h2_4, 2);
-            var text_49 = only_child(p_10, true);
-            var div_26 = sibling(p_10, 2);
-            var details_1 = child(div_26);
-            var p_11 = sibling(child(details_1), 2);
-            var text_50 = only_child(p_11, true);
+          var consequent_25 = ($$anchor3) => {
+            var fragment_10 = root_40();
+            var h2_6 = first_child(fragment_10);
+            var text_71 = only_child(h2_6, true);
+            var p_11 = sibling(h2_6, 2);
+            var text_72 = only_child(p_11, true);
+            var div_31 = sibling(p_11, 2);
+            var details_1 = child(div_31);
+            var p_12 = sibling(child(details_1), 2);
+            var text_73 = only_child(p_12, true);
             reset(details_1);
             var details_2 = sibling(details_1, 2);
-            var p_12 = sibling(child(details_2), 2);
-            var text_51 = only_child(p_12, true);
+            var p_13 = sibling(child(details_2), 2);
+            var text_74 = only_child(p_13, true);
             reset(details_2);
             var details_3 = sibling(details_2, 2);
-            var p_13 = sibling(child(details_3), 2);
-            var text_52 = only_child(p_13, true);
+            var p_14 = sibling(child(details_3), 2);
+            var text_75 = only_child(p_14, true);
             reset(details_3);
             var details_4 = sibling(details_3, 2);
-            var p_14 = sibling(child(details_4), 2);
-            var text_53 = only_child(p_14, true);
+            var p_15 = sibling(child(details_4), 2);
+            var text_76 = only_child(p_15, true);
             reset(details_4);
             var details_5 = sibling(details_4, 2);
-            var p_15 = sibling(child(details_5), 2);
-            var text_54 = only_child(p_15, true);
+            var p_16 = sibling(child(details_5), 2);
+            var text_77 = only_child(p_16, true);
             reset(details_5);
-            reset(div_26);
-            var button_23 = sibling(div_26, 2);
-            var node_36 = child(button_23);
-            icon(node_36, () => "lock", () => 16);
-            var text_55 = sibling(node_36, 1, true);
-            reset(button_23);
+            reset(div_31);
+            var button_30 = sibling(div_31, 2);
+            var node_41 = child(button_30);
+            icon(node_41, () => "lock", () => 16);
+            var text_78 = sibling(node_41, 1, true);
+            reset(button_30);
             template_effect(
               ($0, $1, $2, $3, $4, $5, $6, $7) => {
-                set_text(text_48, $0);
-                set_text(text_49, $1);
-                set_text(text_50, $2);
-                set_text(text_51, $3);
-                set_text(text_52, $4);
-                set_text(text_53, $5);
-                set_text(text_54, $6);
-                set_text(text_55, $7);
+                set_text(text_71, $0);
+                set_text(text_72, $1);
+                set_text(text_73, $2);
+                set_text(text_74, $3);
+                set_text(text_75, $4);
+                set_text(text_76, $5);
+                set_text(text_77, $6);
+                set_text(text_78, $7);
               },
               [
                 () => (get(t), untrack(() => get(t)("Import health data", "Import zdravotn\xEDch dat"))),
@@ -27485,151 +28590,151 @@ ${cue.notes ?? ""}`;
                 () => (get(t), untrack(() => get(t)("Choose local file", "Vybrat m\xEDstn\xED soubor")))
               ]
             );
-            event("click", button_23, () => get(picker).click());
-            append($$anchor3, fragment_8);
+            event("click", button_30, () => get(picker).click());
+            append($$anchor3, fragment_10);
           };
-          var consequent_21 = ($$anchor3) => {
-            var fragment_9 = root_34();
-            var h2_5 = first_child(fragment_9);
-            var text_56 = only_child(h2_5, true);
-            var node_37 = sibling(h2_5, 2);
+          var consequent_27 = ($$anchor3) => {
+            var fragment_11 = root_41();
+            var h2_7 = first_child(fragment_11);
+            var text_79 = only_child(h2_7, true);
+            var node_42 = sibling(h2_7, 2);
             {
-              var consequent_20 = ($$anchor4) => {
-                var p_16 = root_25();
-                var text_57 = only_child(p_16);
-                template_effect(($0) => set_text(text_57, `${$0 ?? ""} \xB7 ${(get(scanning), untrack(() => get(scanning).scanning)) ?? ""} / ${(get(scanning), untrack(() => get(scanning).total)) ?? ""}`), [
+              var consequent_26 = ($$anchor4) => {
+                var p_17 = root_27();
+                var text_80 = only_child(p_17);
+                template_effect(($0) => set_text(text_80, `${$0 ?? ""} \xB7 ${(get(scanning), untrack(() => get(scanning).scanning)) ?? ""} / ${(get(scanning), untrack(() => get(scanning).total)) ?? ""}`), [
                   () => (get(t), untrack(() => get(t)("Checking file layouts", "Kontrola form\xE1t\u016F soubor\u016F")))
                 ]);
-                append($$anchor4, p_16);
+                append($$anchor4, p_17);
               };
-              if_block(node_37, ($$render) => {
-                if (get(scanning)) $$render(consequent_20);
+              if_block(node_42, ($$render) => {
+                if (get(scanning)) $$render(consequent_26);
               });
             }
-            var progress_1 = sibling(node_37, 2);
-            var button_24 = sibling(progress_1);
-            var text_58 = only_child(button_24, true);
+            var progress_1 = sibling(node_42, 2);
+            var button_31 = sibling(progress_1);
+            var text_81 = only_child(button_31, true);
             template_effect(
               ($0, $1) => {
-                set_text(text_56, $0);
+                set_text(text_79, $0);
                 set_value(progress_1, (get(scanning), get(progress), untrack(() => get(scanning) ? get(scanning).scanning / get(scanning).total : get(progress))));
-                set_text(text_58, $1);
+                set_text(text_81, $1);
               },
               [
                 () => (get(t), untrack(() => get(t)("Reading on device", "Na\u010D\xEDt\xE1n\xED v za\u0159\xEDzen\xED"))),
                 () => (get(t), untrack(() => get(t)("Cancel", "Zru\u0161it")))
               ]
             );
-            event("click", button_24, close);
-            append($$anchor3, fragment_9);
+            event("click", button_31, close);
+            append($$anchor3, fragment_11);
           };
-          var consequent_31 = ($$anchor3) => {
-            var fragment_10 = root_38();
-            var h2_6 = first_child(fragment_10);
-            var text_59 = only_child(h2_6, true);
-            var node_38 = sibling(h2_6, 2);
+          var consequent_37 = ($$anchor3) => {
+            var fragment_12 = root_45();
+            var h2_8 = first_child(fragment_12);
+            var text_82 = only_child(h2_8, true);
+            var node_43 = sibling(h2_8, 2);
             {
-              var consequent_22 = ($$anchor4) => {
-                var p_17 = root_25();
-                var text_60 = only_child(p_17, true);
-                template_effect(($0) => set_text(text_60, $0), [
+              var consequent_28 = ($$anchor4) => {
+                var p_18 = root_27();
+                var text_83 = only_child(p_18, true);
+                template_effect(($0) => set_text(text_83, $0), [
                   () => (get(t), untrack(() => get(t)("Extract all parts on your computer, then select the supported health files together.", "Rozbal v\u0161echny \u010D\xE1sti v po\u010D\xEDta\u010Di a vyber podporovan\xE9 soubory spole\u010Dn\u011B.")))
-                ]);
-                append($$anchor4, p_17);
-              };
-              var consequent_23 = ($$anchor4) => {
-                var p_18 = root_25();
-                var text_61 = only_child(p_18, true);
-                template_effect(($0) => set_text(text_61, $0), [
-                  () => (get(t), untrack(() => get(t)("Extract the password-protected archive on your device. Choose the supported files inside.", "Rozbal zaheslovan\xFD archiv na za\u0159\xEDzen\xED. Vyber podporovan\xE9 soubory uvnit\u0159.")))
                 ]);
                 append($$anchor4, p_18);
               };
-              var consequent_24 = ($$anchor4) => {
-                var p_19 = root_25();
-                var text_62 = only_child(p_19, true);
-                template_effect(($0) => set_text(text_62, $0), [
-                  () => (get(t), untrack(() => get(t)("Select files from just one account and one export at a time.", "Vyber soubory pouze z jednoho \xFA\u010Dtu a jednoho exportu.")))
+              var consequent_29 = ($$anchor4) => {
+                var p_19 = root_27();
+                var text_84 = only_child(p_19, true);
+                template_effect(($0) => set_text(text_84, $0), [
+                  () => (get(t), untrack(() => get(t)("Extract the password-protected archive on your device. Choose the supported files inside.", "Rozbal zaheslovan\xFD archiv na za\u0159\xEDzen\xED. Vyber podporovan\xE9 soubory uvnit\u0159.")))
                 ]);
                 append($$anchor4, p_19);
               };
-              var d_2 = user_derived(() => (get(problem), untrack(() => get(problem).endsWith("mixed") || get(problem) === "MI-accounts")));
-              var consequent_25 = ($$anchor4) => {
-                var p_20 = root_25();
-                var text_63 = only_child(p_20, true);
-                template_effect(($0) => set_text(text_63, $0), [
-                  () => (get(t), untrack(() => get(t)("A record is too large or the database exceeds 384 MiB.", "Z\xE1znam je p\u0159\xEDli\u0161 velk\xFD nebo datab\xE1ze p\u0159ekra\u010Duje 384 MiB.")))
+              var consequent_30 = ($$anchor4) => {
+                var p_20 = root_27();
+                var text_85 = only_child(p_20, true);
+                template_effect(($0) => set_text(text_85, $0), [
+                  () => (get(t), untrack(() => get(t)("Select files from just one account and one export at a time.", "Vyber soubory pouze z jednoho \xFA\u010Dtu a jednoho exportu.")))
                 ]);
                 append($$anchor4, p_20);
               };
-              var d_3 = user_derived(() => (get(problem), untrack(() => get(problem).endsWith("-size"))));
-              var consequent_26 = ($$anchor4) => {
-                var p_21 = root_25();
-                var text_64 = only_child(p_21, true);
-                template_effect(($0) => set_text(text_64, $0), [
-                  () => (get(t), untrack(() => get(t)("The ZIP opened, but no supported activity layout matched. Check the report below before trying another file.", "ZIP se otev\u0159el, ale form\xE1t aktivity se nepoda\u0159ilo rozpoznat. Zkontroluj p\u0159ehled n\xED\u017Ee.")))
+              var d_2 = user_derived(() => (get(problem), untrack(() => get(problem).endsWith("mixed") || get(problem) === "MI-accounts")));
+              var consequent_31 = ($$anchor4) => {
+                var p_21 = root_27();
+                var text_86 = only_child(p_21, true);
+                template_effect(($0) => set_text(text_86, $0), [
+                  () => (get(t), untrack(() => get(t)("A record is too large or the database exceeds 384 MiB.", "Z\xE1znam je p\u0159\xEDli\u0161 velk\xFD nebo datab\xE1ze p\u0159ekra\u010Duje 384 MiB.")))
                 ]);
                 append($$anchor4, p_21);
               };
-              var alternate_6 = ($$anchor4) => {
-                var p_22 = root_25();
-                var text_65 = only_child(p_22, true);
-                template_effect(($0) => set_text(text_65, $0), [
-                  () => (get(t), untrack(() => get(t)("No supported records could be read. Try the original export or extract the supported files locally.", "Nepoda\u0159ilo se na\u010D\xEDst podporovan\xE9 z\xE1znamy. Zkus p\u016Fvodn\xED export nebo m\xEDstn\u011B rozbal podporovan\xE9 soubory.")))
+              var d_3 = user_derived(() => (get(problem), untrack(() => get(problem).endsWith("-size"))));
+              var consequent_32 = ($$anchor4) => {
+                var p_22 = root_27();
+                var text_87 = only_child(p_22, true);
+                template_effect(($0) => set_text(text_87, $0), [
+                  () => (get(t), untrack(() => get(t)("The ZIP opened, but no supported activity layout matched. Check the report below before trying another file.", "ZIP se otev\u0159el, ale form\xE1t aktivity se nepoda\u0159ilo rozpoznat. Zkontroluj p\u0159ehled n\xED\u017Ee.")))
                 ]);
                 append($$anchor4, p_22);
               };
-              if_block(node_38, ($$render) => {
-                if (get(problem) === "split" || get(problem) === "size") $$render(consequent_22);
-                else if (get(problem) === "locked") $$render(consequent_23, 1);
-                else if (get(d_2)) $$render(consequent_24, 2);
-                else if (get(d_3)) $$render(consequent_25, 3);
-                else if (get(diagnostics), untrack(() => get(diagnostics)?.takeout && !get(diagnostics).recognized)) $$render(consequent_26, 4);
+              var alternate_6 = ($$anchor4) => {
+                var p_23 = root_27();
+                var text_88 = only_child(p_23, true);
+                template_effect(($0) => set_text(text_88, $0), [
+                  () => (get(t), untrack(() => get(t)("No supported records could be read. Try the original export or extract the supported files locally.", "Nepoda\u0159ilo se na\u010D\xEDst podporovan\xE9 z\xE1znamy. Zkus p\u016Fvodn\xED export nebo m\xEDstn\u011B rozbal podporovan\xE9 soubory.")))
+                ]);
+                append($$anchor4, p_23);
+              };
+              if_block(node_43, ($$render) => {
+                if (get(problem) === "split" || get(problem) === "size") $$render(consequent_28);
+                else if (get(problem) === "locked") $$render(consequent_29, 1);
+                else if (get(d_2)) $$render(consequent_30, 2);
+                else if (get(d_3)) $$render(consequent_31, 3);
+                else if (get(diagnostics), untrack(() => get(diagnostics)?.takeout && !get(diagnostics).recognized)) $$render(consequent_32, 4);
                 else $$render(alternate_6, -1);
               });
             }
-            var p_23 = sibling(node_38, 2);
-            var text_66 = only_child(p_23, true);
-            var node_39 = sibling(p_23, 2);
+            var p_24 = sibling(node_43, 2);
+            var text_89 = only_child(p_24, true);
+            var node_44 = sibling(p_24, 2);
             {
-              var consequent_30 = ($$anchor4) => {
-                var fragment_11 = root_37();
-                var p_24 = first_child(fragment_11);
-                var text_67 = only_child(p_24);
-                var node_40 = sibling(p_24, 2);
+              var consequent_36 = ($$anchor4) => {
+                var fragment_13 = root_44();
+                var p_25 = first_child(fragment_13);
+                var text_90 = only_child(p_25);
+                var node_45 = sibling(p_25, 2);
                 {
-                  var consequent_27 = ($$anchor5) => {
+                  var consequent_33 = ($$anchor5) => {
                     const scan = derived_safe_equal(() => (get(diagnostics), untrack(() => get(diagnostics).scan)));
-                    var details_6 = root_36();
+                    var details_6 = root_432();
                     var summary_2 = child(details_6);
-                    var text_68 = only_child(summary_2);
-                    var p_25 = sibling(summary_2, 2);
-                    var text_69 = only_child(p_25);
-                    var node_41 = sibling(p_25, 2);
+                    var text_91 = only_child(summary_2);
+                    var p_26 = sibling(summary_2, 2);
+                    var text_92 = only_child(p_26);
+                    var node_46 = sibling(p_26, 2);
                     each(
-                      node_41,
+                      node_46,
                       1,
                       () => (deep_read_state(get(scan)), untrack(() => Object.entries(get(scan).layouts).sort((a, b) => b[1] - a[1]).slice(0, 8))),
                       index,
-                      ($$anchor6, $$item, $$index_12, $$array_2) => {
+                      ($$anchor6, $$item, $$index_13, $$array_2) => {
                         let $$array_3 = derived_safe_equal(() => to_array(get($$item), 2));
                         let key3 = () => get($$array_3)[0];
                         let count = () => get($$array_3)[1];
-                        var div_27 = root_35();
-                        var text_70 = only_child(div_27);
-                        template_effect(() => set_text(text_70, `${count() ?? ""} \xD7 ${key3() ?? ""}`));
-                        append($$anchor6, div_27);
+                        var div_32 = root_422();
+                        var text_93 = only_child(div_32);
+                        template_effect(() => set_text(text_93, `${count() ?? ""} \xD7 ${key3() ?? ""}`));
+                        append($$anchor6, div_32);
                       }
                     );
-                    var p_26 = sibling(node_41, 2);
-                    var text_71 = only_child(p_26, true);
+                    var p_27 = sibling(node_46, 2);
+                    var text_94 = only_child(p_27, true);
                     reset(details_6);
                     template_effect(
                       ($0, $1, $2) => {
-                        set_text(text_68, `${$0 ?? ""} \xB7 1.8.3`);
-                        set_text(text_69, `CSV ${(deep_read_state(get(scan)), untrack(() => get(scan).csv)) ?? ""} \xB7 JSON ${(deep_read_state(get(scan)), untrack(() => get(scan).json)) ?? ""} \xB7 ${$1 ?? ""}
+                        set_text(text_91, `${$0 ?? ""} \xB7 1.9.0`);
+                        set_text(text_92, `CSV ${(deep_read_state(get(scan)), untrack(() => get(scan).csv)) ?? ""} \xB7 JSON ${(deep_read_state(get(scan)), untrack(() => get(scan).json)) ?? ""} \xB7 ${$1 ?? ""}
               ${(deep_read_state(get(scan)), untrack(() => get(scan).unreadable)) ?? ""}`);
-                        set_text(text_71, $2);
+                        set_text(text_94, $2);
                       },
                       [
                         () => (get(t), untrack(() => get(t)("Layout report", "P\u0159ehled form\xE1t\u016F"))),
@@ -27639,35 +28744,35 @@ ${cue.notes ?? ""}`;
                     );
                     append($$anchor5, details_6);
                   };
-                  if_block(node_40, ($$render) => {
-                    if (get(diagnostics), untrack(() => get(diagnostics).scan)) $$render(consequent_27);
+                  if_block(node_45, ($$render) => {
+                    if (get(diagnostics), untrack(() => get(diagnostics).scan)) $$render(consequent_33);
                   });
                 }
-                var node_42 = sibling(node_40, 2);
+                var node_47 = sibling(node_45, 2);
                 {
-                  var consequent_28 = ($$anchor5) => {
-                    var p_27 = root_25();
-                    var text_72 = only_child(p_27, true);
-                    template_effect(($0) => set_text(text_72, $0), [
+                  var consequent_34 = ($$anchor5) => {
+                    var p_28 = root_27();
+                    var text_95 = only_child(p_28, true);
+                    template_effect(($0) => set_text(text_95, $0), [
                       () => (get(t), untrack(() => get(t)("Extract the archive locally and select the inner health ZIP.", "Rozbal archiv lok\xE1ln\u011B a vyber vnit\u0159n\xED ZIP se zdravotn\xEDmi \xFAdaji.")))
-                    ]);
-                    append($$anchor5, p_27);
-                  };
-                  var consequent_29 = ($$anchor5) => {
-                    var p_28 = root_25();
-                    var text_73 = only_child(p_28, true);
-                    template_effect(($0) => set_text(text_73, $0), [
-                      () => (get(t), untrack(() => get(t)("For Takeout, try one product at a time. If split, extract all parts locally and select the supported activity files together.", "V Takeoutu vyber v\u017Edy jeden produkt. U rozd\u011Blen\xE9ho archivu rozbal v\u0161echny \u010D\xE1sti lok\xE1ln\u011B a vyber podporovan\xE9 soubory aktivity spole\u010Dn\u011B.")))
                     ]);
                     append($$anchor5, p_28);
                   };
-                  if_block(node_42, ($$render) => {
-                    if (get(diagnostics), untrack(() => get(diagnostics).nested)) $$render(consequent_28);
-                    else if (get(diagnostics), untrack(() => get(diagnostics).takeout)) $$render(consequent_29, 1);
+                  var consequent_35 = ($$anchor5) => {
+                    var p_29 = root_27();
+                    var text_96 = only_child(p_29, true);
+                    template_effect(($0) => set_text(text_96, $0), [
+                      () => (get(t), untrack(() => get(t)("For Takeout, try one product at a time. If split, extract all parts locally and select the supported activity files together.", "V Takeoutu vyber v\u017Edy jeden produkt. U rozd\u011Blen\xE9ho archivu rozbal v\u0161echny \u010D\xE1sti lok\xE1ln\u011B a vyber podporovan\xE9 soubory aktivity spole\u010Dn\u011B.")))
+                    ]);
+                    append($$anchor5, p_29);
+                  };
+                  if_block(node_47, ($$render) => {
+                    if (get(diagnostics), untrack(() => get(diagnostics).nested)) $$render(consequent_34);
+                    else if (get(diagnostics), untrack(() => get(diagnostics).takeout)) $$render(consequent_35, 1);
                   });
                 }
                 template_effect(
-                  ($0, $1) => set_text(text_67, `${$0 ?? ""} \xB7 CSV ${(get(diagnostics), untrack(() => get(diagnostics).csv)) ?? ""} \xB7 JSON ${(get(diagnostics), untrack(() => get(diagnostics).json)) ?? ""} \xB7 ZIP ${(get(diagnostics), untrack(() => get(diagnostics).nested)) ?? ""}
+                  ($0, $1) => set_text(text_90, `${$0 ?? ""} \xB7 CSV ${(get(diagnostics), untrack(() => get(diagnostics).csv)) ?? ""} \xB7 JSON ${(get(diagnostics), untrack(() => get(diagnostics).json)) ?? ""} \xB7 ZIP ${(get(diagnostics), untrack(() => get(diagnostics).nested)) ?? ""}
           \xB7 ${$1 ?? ""}
           ${(get(diagnostics), untrack(() => get(diagnostics).recognized)) ?? ""}`),
                   [
@@ -27675,227 +28780,243 @@ ${cue.notes ?? ""}`;
                     () => (get(t), untrack(() => get(t)("Recognized", "Rozpozn\xE1no")))
                   ]
                 );
-                append($$anchor4, fragment_11);
+                append($$anchor4, fragment_13);
               };
-              if_block(node_39, ($$render) => {
-                if (get(diagnostics)) $$render(consequent_30);
+              if_block(node_44, ($$render) => {
+                if (get(diagnostics)) $$render(consequent_36);
               });
             }
-            var button_25 = sibling(node_39, 2);
-            var text_74 = only_child(button_25, true);
+            var button_32 = sibling(node_44, 2);
+            var text_97 = only_child(button_32, true);
             template_effect(
               ($0, $1) => {
-                set_text(text_59, $0);
-                set_text(text_66, get(problem) || "browser");
-                set_text(text_74, $1);
+                set_text(text_82, $0);
+                set_text(text_89, get(problem) || "browser");
+                set_text(text_97, $1);
               },
               [
                 () => (get(t), untrack(() => get(t)("Import failed", "Import se nezda\u0159il"))),
                 () => (get(t), untrack(() => get(t)("Try again", "Zkusit znovu")))
               ]
             );
-            event("click", button_25, () => set(modal, "import"));
-            append($$anchor3, fragment_10);
+            event("click", button_32, () => set(modal, "import"));
+            append($$anchor3, fragment_12);
           };
-          var consequent_35 = ($$anchor3) => {
-            var fragment_12 = root_40();
-            var h2_7 = first_child(fragment_12);
-            var text_75 = only_child(h2_7, true);
-            var p_29 = sibling(h2_7, 2);
-            var text_76 = only_child(p_29, true);
-            var node_43 = sibling(p_29, 2);
+          var consequent_41 = ($$anchor3) => {
+            var fragment_14 = root_47();
+            var h2_9 = first_child(fragment_14);
+            var text_98 = only_child(h2_9, true);
+            var div_33 = sibling(h2_9, 2);
+            var text_99 = child(div_33);
+            var text_100 = sibling(text_99, 2, true);
+            var text_101 = sibling(text_100, 2);
+            reset(div_33);
+            var p_30 = sibling(div_33, 2);
+            var text_102 = only_child(p_30, true);
+            var p_31 = sibling(p_30, 2);
+            var text_103 = only_child(p_31, true);
+            var node_48 = sibling(p_31, 2);
             {
-              var consequent_32 = ($$anchor4) => {
-                var p_30 = root_25();
-                var text_77 = only_child(p_30, true);
-                template_effect(($0) => set_text(text_77, $0), [
+              var consequent_38 = ($$anchor4) => {
+                var p_32 = root_27();
+                var text_104 = only_child(p_32, true);
+                template_effect(($0) => set_text(text_104, $0), [
                   () => (get(t), untrack(() => get(t)("Fit uses daily summaries. Google Health prefers CSV over JSON for matching dates and metrics. Timestamps with offsets use your device time zone. Calories include resting energy. Missing files mean partial results.", "Fit vyu\u017E\xEDv\xE1 denn\xED souhrny. Google Health up\u0159ednost\u0148uje CSV p\u0159ed JSON pro stejn\xFD den a metriku. \u010Casy s posunem se p\u0159ev\xE1d\u011Bj\xED do p\xE1sma za\u0159\xEDzen\xED. Kalorie zahrnuj\xED klidov\xFD v\xFDdej. P\u0159i chyb\u011Bj\xEDc\xEDch souborech jsou v\xFDsledky ne\xFApln\xE9.")))
-                ]);
-                append($$anchor4, p_30);
-              };
-              var consequent_33 = ($$anchor4) => {
-                var p_31 = root_25();
-                var text_78 = only_child(p_31, true);
-                template_effect(($0) => set_text(text_78, $0), [
-                  () => (get(t), untrack(() => get(t)("Mi Fitness daily reports take priority, followed by samples and workout estimates. For equal priority the largest device total wins. Dates without offsets use this computer\u2019s time zone. Sleep may include awake time. Calories are Xiaomi estimates.", "P\u0159ednost maj\xED denn\xED souhrny Mi Fitness, potom m\u011B\u0159en\xED a odhady tr\xE9nink\u016F. P\u0159i shodn\xE9 priorit\u011B se pou\u017Eije nejvy\u0161\u0161\xED sou\u010Det ze za\u0159\xEDzen\xED. Chyb\u011Bj\xEDc\xED p\xE1smo nahrad\xED p\xE1smo po\u010D\xEDta\u010De. Sp\xE1nek m\u016F\u017Ee zahrnovat bd\u011Bn\xED. Kalorie jsou odhady Xiaomi.")))
-                ]);
-                append($$anchor4, p_31);
-              };
-              var consequent_34 = ($$anchor4) => {
-                var p_32 = root_25();
-                var text_79 = only_child(p_32, true);
-                template_effect(($0) => set_text(text_79, $0), [
-                  () => (get(t), untrack(() => get(t)("Totals use the largest daily value summed per source app and metric. Dates use the recorded start offset, or UTC if missing. Sleep is session duration by end date, including awake time. Workout time includes pauses. Heart values average daily sample means. Distance may include other activities.", "Pro ka\u017Edou metriku se pou\u017E\xEDv\xE1 nejvy\u0161\u0161\xED denn\xED sou\u010Det z jedn\xE9 aplikace. Datum vych\xE1z\xED z m\xEDstn\xEDho za\u010D\xE1tku nebo UTC. Sp\xE1nek zahrnuje i bd\u011Bn\xED a po\u010D\xEDt\xE1 se podle konce. Tr\xE9nink zahrnuje pauzy. Tep je pr\u016Fm\u011Br denn\xEDch pr\u016Fm\u011Br\u016F. Vzd\xE1lenost m\u016F\u017Ee zahrnovat dal\u0161\xED aktivity.")))
                 ]);
                 append($$anchor4, p_32);
               };
+              var consequent_39 = ($$anchor4) => {
+                var p_33 = root_27();
+                var text_105 = only_child(p_33, true);
+                template_effect(($0) => set_text(text_105, $0), [
+                  () => (get(t), untrack(() => get(t)("Mi Fitness daily reports take priority, followed by samples and workout estimates. For equal priority the largest device total wins. Dates without offsets use this computer\u2019s time zone. Sleep may include awake time. Calories are Xiaomi estimates.", "P\u0159ednost maj\xED denn\xED souhrny Mi Fitness, potom m\u011B\u0159en\xED a odhady tr\xE9nink\u016F. P\u0159i shodn\xE9 priorit\u011B se pou\u017Eije nejvy\u0161\u0161\xED sou\u010Det ze za\u0159\xEDzen\xED. Chyb\u011Bj\xEDc\xED p\xE1smo nahrad\xED p\xE1smo po\u010D\xEDta\u010De. Sp\xE1nek m\u016F\u017Ee zahrnovat bd\u011Bn\xED. Kalorie jsou odhady Xiaomi.")))
+                ]);
+                append($$anchor4, p_33);
+              };
+              var consequent_40 = ($$anchor4) => {
+                var p_34 = root_27();
+                var text_106 = only_child(p_34, true);
+                template_effect(($0) => set_text(text_106, $0), [
+                  () => (get(t), untrack(() => get(t)("Totals use the largest daily value summed per source app and metric. Dates use the recorded start offset, or UTC if missing. Sleep is session duration by end date, including awake time. Workout time includes pauses. Heart values average daily sample means. Distance may include other activities.", "Pro ka\u017Edou metriku se pou\u017E\xEDv\xE1 nejvy\u0161\u0161\xED denn\xED sou\u010Det z jedn\xE9 aplikace. Datum vych\xE1z\xED z m\xEDstn\xEDho za\u010D\xE1tku nebo UTC. Sp\xE1nek zahrnuje i bd\u011Bn\xED a po\u010D\xEDt\xE1 se podle konce. Tr\xE9nink zahrnuje pauzy. Tep je pr\u016Fm\u011Br denn\xEDch pr\u016Fm\u011Br\u016F. Vzd\xE1lenost m\u016F\u017Ee zahrnovat dal\u0161\xED aktivity.")))
+                ]);
+                append($$anchor4, p_34);
+              };
               var alternate_7 = ($$anchor4) => {
-                var fragment_13 = root_39();
-                var p_33 = first_child(fragment_13);
-                var text_80 = only_child(p_33, true);
-                var p_34 = sibling(p_33, 2);
-                var text_81 = only_child(p_34, true);
+                var fragment_15 = root_46();
+                var p_35 = first_child(fragment_15);
+                var text_107 = only_child(p_35, true);
+                var p_36 = sibling(p_35, 2);
+                var text_108 = only_child(p_36, true);
                 template_effect(
                   ($0, $1) => {
-                    set_text(text_80, $0);
-                    set_text(text_81, $1);
+                    set_text(text_107, $0);
+                    set_text(text_108, $1);
                   },
                   [
                     () => (get(t), untrack(() => get(t)("Totals use the recorded start date and largest source total per metric per day. Activity summaries take priority for Move and exercise. Results can differ from Fitness. Cover rings are decorative.", "Sou\u010Dty pou\u017E\xEDvaj\xED datum za\u010D\xE1tku a nejvy\u0161\u0161\xED denn\xED sou\u010Det z jednoho zdroje pro ka\u017Edou metriku. Pohyb a cvi\u010Den\xED up\u0159ednost\u0148uj\xED souhrny. V\xFDsledky se mohou li\u0161it od Kondice. Krou\u017Eky jsou dekorativn\xED."))),
                     () => (get(t), untrack(() => get(t)("Averages weight recorded days equally. Sleep combines overlapping asleep intervals by night, split at 6 pm by end time. Audio is a sample average, not a noise dose. Gray squares mean no record.", "Pr\u016Fm\u011Bry v\xE1\u017E\xED zaznamenan\xE9 dny stejn\u011B. Sp\xE1nek slu\u010Duje p\u0159ekryvy podle noci s hranic\xED v 18 h podle konce \xFAseku. Zvuk je pr\u016Fm\u011Br vzork\u016F. \u0160ed\xE1 znamen\xE1 chyb\u011Bj\xEDc\xED z\xE1znam.")))
                   ]
                 );
-                append($$anchor4, fragment_13);
+                append($$anchor4, fragment_15);
               };
-              if_block(node_43, ($$render) => {
-                if (get(takeout)) $$render(consequent_32);
-                else if (get(xiaomi)) $$render(consequent_33, 1);
-                else if (google()) $$render(consequent_34, 2);
+              if_block(node_48, ($$render) => {
+                if (get(takeout)) $$render(consequent_38);
+                else if (get(xiaomi)) $$render(consequent_39, 1);
+                else if (google()) $$render(consequent_40, 2);
                 else $$render(alternate_7, -1);
               });
             }
-            var p_35 = sibling(node_43, 2);
-            var text_82 = only_child(p_35, true);
+            var p_37 = sibling(node_48, 2);
+            var text_109 = only_child(p_37, true);
             template_effect(
-              ($0, $1, $2) => {
-                set_text(text_75, $0);
-                set_text(text_76, $1);
-                set_text(text_82, $2);
+              ($0, $1, $2, $3, $4, $5, $6) => {
+                set_text(text_98, $0);
+                set_text(text_99, `v1.9.0 \xB7 ${$1 ?? ""}`);
+                set_text(text_100, $2);
+                set_text(text_101, `${(get(data), untrack(() => get(data).length)) ?? ""}
+        ${$3 ?? ""}`);
+                set_text(text_102, $4);
+                set_text(text_103, $5);
+                set_text(text_109, $6);
               },
               [
                 () => (get(t), untrack(() => get(t)("On device only", "Pouze v za\u0159\xEDzen\xED"))),
+                () => (get(online), get(t), untrack(() => get(online) ? get(t)("Browser online", "Prohl\xED\u017Ee\u010D online") : get(t)("Browser offline", "Prohl\xED\u017Ee\u010D offline"))),
+                () => (get(t), untrack(() => get(t)("Local processing \xB7 No saved records", "M\xEDstn\xED zpracov\xE1n\xED \xB7 Bez ukl\xE1d\xE1n\xED z\xE1znam\u016F"))),
+                () => (get(t), untrack(() => get(t)("days in this tab", "dn\xED v t\xE9to kart\u011B"))),
+                () => (get(t), untrack(() => get(t)("Hourly estimates use sample start times. Daily totals alone cannot show an hour. Night Owl needs at least seven timed days and coverage of at least half the steps. Weekly totals start on Monday. Personalities are playful descriptions based on at least 14 recorded step days.", "Odhady hodin vych\xE1zej\xED ze za\u010D\xE1tk\u016F m\u011B\u0159en\xED. Denn\xED sou\u010Dty nesta\u010D\xED. No\u010Dn\xED sova vy\u017Eaduje alespo\u0148 sedm dn\xED s \u010Dasy a pokryt\xED alespo\u0148 poloviny krok\u016F. T\xFDden za\u010D\xEDn\xE1 v pond\u011Bl\xED. Pohybov\xFD typ je hrav\xFD popis podle nejm\xE9n\u011B 14 dn\xED s kroky."))),
                 () => (get(t), untrack(() => get(t)("Files are read in this tab. The web host sees page visits, but the app sends no health records and saves nothing in browser storage. Clear data or reload to reset. Keep exports and saved stories out of synced folders.", "Soubory se \u010Dtou v t\xE9to kart\u011B. Hosting vid\xED n\xE1v\u0161t\u011Bvu str\xE1nky, aplikace zdravotn\xED data neodes\xEDl\xE1 ani neukl\xE1d\xE1 do \xFAlo\u017Ei\u0161t\u011B prohl\xED\u017Ee\u010De. Obnoven\xED str\xE1nky vyma\u017Ee relaci. Export a p\u0159\xEDb\u011Bhy ukl\xE1dej mimo synchronizovan\xE9 slo\u017Eky."))),
                 () => (get(t), untrack(() => get(t)("All-zero metrics are hidden. Fewer than seven days counts as limited coverage. Activity styles use at least 14 days of steps. Rankings use positive daily values, with earlier dates first for ties.", "Nulov\xE9 metriky jsou skryt\xE9. M\xE9n\u011B ne\u017E sedm dn\xED znamen\xE1 m\xE1lo dat. Styl pohybu vych\xE1z\xED alespo\u0148 ze 14 dn\xED krok\u016F. Po\u0159ad\xED vych\xE1z\xED z kladn\xFDch hodnot, p\u0159i shod\u011B rozhoduje d\u0159\xEDv\u011Bj\u0161\xED datum.")))
               ]
             );
-            append($$anchor3, fragment_12);
+            append($$anchor3, fragment_14);
           };
-          var consequent_37 = ($$anchor3) => {
-            var fragment_14 = root_422();
-            var h2_8 = first_child(fragment_14);
-            var text_83 = only_child(h2_8, true);
-            var p_36 = sibling(h2_8, 2);
-            var text_84 = only_child(p_36, true);
-            var node_44 = sibling(p_36, 2);
-            each(node_44, 1, () => (get(report), untrack(() => get(report).cards)), index, ($$anchor4, c) => {
-              var fragment_15 = comment();
-              var node_45 = first_child(fragment_15);
+          var consequent_43 = ($$anchor3) => {
+            var fragment_16 = root_49();
+            var h2_10 = first_child(fragment_16);
+            var text_110 = only_child(h2_10, true);
+            var p_38 = sibling(h2_10, 2);
+            var text_111 = only_child(p_38, true);
+            var node_49 = sibling(p_38, 2);
+            each(node_49, 1, () => (get(report), untrack(() => get(report).cards)), index, ($$anchor4, c) => {
+              var fragment_17 = comment();
+              var node_50 = first_child(fragment_17);
               {
-                var consequent_36 = ($$anchor5) => {
-                  var div_28 = root_41();
-                  var span_7 = child(div_28);
-                  var text_85 = only_child(span_7, true);
-                  var b_3 = sibling(span_7);
+                var consequent_42 = ($$anchor5) => {
+                  var div_34 = root_48();
+                  var span_8 = child(div_34);
+                  var text_112 = only_child(span_8, true);
+                  var b_3 = sibling(span_8);
                   let styles_8;
-                  var text_86 = only_child(b_3);
-                  reset(div_28);
+                  var text_113 = only_child(b_3);
+                  reset(div_34);
                   template_effect(
                     ($0) => {
-                      set_text(text_85, (get(c), untrack(() => get(c).name)));
+                      set_text(text_112, (get(c), untrack(() => get(c).name)));
                       styles_8 = set_style(b_3, "", styles_8, { color: (get(c), untrack(() => get(c).color)) });
-                      set_text(text_86, `${$0 ?? ""} ${(get(c), untrack(() => get(c).unit)) ?? ""}`);
+                      set_text(text_113, `${$0 ?? ""} ${(get(c), untrack(() => get(c).unit)) ?? ""}`);
                     },
                     [
                       () => (get(report), get(selected), get(c), untrack(() => get(report).fmt(get(selected)[get(c).k], get(c).p)))
                     ]
                   );
-                  append($$anchor5, div_28);
+                  append($$anchor5, div_34);
                 };
-                if_block(node_45, ($$render) => {
-                  if (get(selected), get(c), untrack(() => get(selected)[get(c).k] != null)) $$render(consequent_36);
+                if_block(node_50, ($$render) => {
+                  if (get(selected), get(c), untrack(() => get(selected)[get(c).k] != null)) $$render(consequent_42);
                 });
               }
-              append($$anchor4, fragment_15);
+              append($$anchor4, fragment_17);
             });
             template_effect(
               ($0) => {
-                set_text(text_83, $0);
-                set_text(text_84, get(selectedDay));
+                set_text(text_110, $0);
+                set_text(text_111, get(selectedDay));
               },
               [
                 () => (get(report), get(selectedDay), untrack(() => get(report).date(get(selectedDay))))
               ]
             );
-            append($$anchor3, fragment_14);
+            append($$anchor3, fragment_16);
           };
-          var consequent_40 = ($$anchor3) => {
-            var fragment_16 = root_45();
-            var h2_9 = first_child(fragment_16);
+          var consequent_46 = ($$anchor3) => {
+            var fragment_18 = root_522();
+            var h2_11 = first_child(fragment_18);
             let styles_9;
-            var text_87 = only_child(h2_9);
-            var p_37 = sibling(h2_9, 2);
-            var text_88 = only_child(p_37, true);
-            var node_46 = sibling(p_37, 2);
+            var text_114 = only_child(h2_11);
+            var p_39 = sibling(h2_11, 2);
+            var text_115 = only_child(p_39, true);
+            var node_51 = sibling(p_39, 2);
             {
-              var consequent_38 = ($$anchor4) => {
-                var p_38 = root_112();
-                var text_89 = only_child(p_38, true);
-                template_effect(($0) => set_text(text_89, $0), [
+              var consequent_44 = ($$anchor4) => {
+                var p_40 = root_122();
+                var text_116 = only_child(p_40, true);
+                template_effect(($0) => set_text(text_116, $0), [
                   () => (get(t), untrack(() => get(t)("Fewer than seven days recorded. These readings may not represent the whole period.", "M\xE9n\u011B ne\u017E sedm dn\xED se z\xE1znamy. Hodnoty nemus\xED vystihovat cel\xE9 obdob\xED.")))
                 ]);
-                append($$anchor4, p_38);
+                append($$anchor4, p_40);
               };
-              if_block(node_46, ($$render) => {
-                if (get(card), untrack(() => get(card).sparse)) $$render(consequent_38);
+              if_block(node_51, ($$render) => {
+                if (get(card), untrack(() => get(card).sparse)) $$render(consequent_44);
               });
             }
-            var node_47 = sibling(node_46, 2);
+            var node_52 = sibling(node_51, 2);
             {
-              var consequent_39 = ($$anchor4) => {
-                var div_29 = root_43();
-                var b_4 = child(div_29);
+              var consequent_45 = ($$anchor4) => {
+                var div_35 = root_50();
+                var b_4 = child(div_35);
                 let styles_10;
-                var text_90 = only_child(b_4, true);
-                var text_91 = sibling(b_4);
-                var text_92 = sibling(text_91, 2, true);
-                reset(div_29);
+                var text_117 = only_child(b_4, true);
+                var text_118 = sibling(b_4);
+                var text_119 = sibling(text_118, 2, true);
+                reset(div_35);
                 template_effect(() => {
                   styles_10 = set_style(b_4, "", styles_10, { color: (get(card), untrack(() => get(card).color)) });
-                  set_text(text_90, (get(card), untrack(() => get(card).comparison.delta)));
-                  set_text(text_91, ` \xB7 ${(get(card), untrack(() => get(card).comparison.coverage)) ?? ""}`);
-                  set_text(text_92, (get(card), untrack(() => get(card).comparison.values)));
+                  set_text(text_117, (get(card), untrack(() => get(card).comparison.delta)));
+                  set_text(text_118, ` \xB7 ${(get(card), untrack(() => get(card).comparison.coverage)) ?? ""}`);
+                  set_text(text_119, (get(card), untrack(() => get(card).comparison.values)));
                 });
-                append($$anchor4, div_29);
+                append($$anchor4, div_35);
               };
-              if_block(node_47, ($$render) => {
-                if (get(card), untrack(() => get(card).comparison)) $$render(consequent_39);
+              if_block(node_52, ($$render) => {
+                if (get(card), untrack(() => get(card).comparison)) $$render(consequent_45);
               });
             }
-            var node_48 = sibling(node_47, 2);
-            each(node_48, 1, () => get(labels), index, ($$anchor4, m, i) => {
-              var div_30 = root_44();
-              var span_8 = child(div_30);
-              var text_93 = only_child(span_8, true);
-              var div_31 = sibling(span_8, 2);
-              var b_5 = child(div_31);
+            var node_53 = sibling(node_52, 2);
+            each(node_53, 1, () => get(labels), index, ($$anchor4, m, i) => {
+              var div_36 = root_51();
+              var span_9 = child(div_36);
+              var text_120 = only_child(span_9, true);
+              var div_37 = sibling(span_9, 2);
+              var b_5 = child(div_37);
               let styles_11;
-              reset(div_31);
-              var text_94 = sibling(div_31);
-              reset(div_30);
+              reset(div_37);
+              var text_121 = sibling(div_37);
+              reset(div_36);
               template_effect(
                 ($0, $1) => {
-                  set_text(text_93, get(m));
+                  set_text(text_120, get(m));
                   styles_11 = set_style(b_5, "", styles_11, {
                     background: (get(card), untrack(() => get(card).color)),
                     width: $0
                   });
-                  set_text(text_94, ` ${$1 ?? ""}`);
+                  set_text(text_121, ` ${$1 ?? ""}`);
                 },
                 [
                   () => (get(card), i, untrack(() => 100 * get(card).bars[i] / (Math.max(...get(card).bars) || 1) + "%")),
                   () => (get(card), i, get(report), untrack(() => get(card).bars[i] == null ? "\u2014" : get(report).fmt(get(card).bars[i], get(card).p) + " " + get(card).unit))
                 ]
               );
-              append($$anchor4, div_30);
+              append($$anchor4, div_36);
             });
-            var p_39 = sibling(node_48, 2);
-            var text_95 = only_child(p_39);
+            var p_41 = sibling(node_53, 2);
+            var text_122 = only_child(p_41);
             template_effect(
               ($0, $1, $2) => {
-                styles_9 = set_style(h2_9, "", styles_9, { color: (get(card), untrack(() => get(card).color)) });
-                set_text(text_87, `${(get(card), untrack(() => get(card).name)) ?? ""} \xB7 ${get(period) ?? ""}`);
-                set_text(text_88, (get(card), untrack(() => get(card).detail)));
-                set_text(text_95, `${$0 ?? ""} \xB7 ${$1 ?? ""} \xB7 ${$2 ?? ""}
+                styles_9 = set_style(h2_11, "", styles_9, { color: (get(card), untrack(() => get(card).color)) });
+                set_text(text_114, `${(get(card), untrack(() => get(card).name)) ?? ""} \xB7 ${get(period) ?? ""}`);
+                set_text(text_115, (get(card), untrack(() => get(card).detail)));
+                set_text(text_122, `${$0 ?? ""} \xB7 ${$1 ?? ""} \xB7 ${$2 ?? ""}
         ${(get(card), untrack(() => get(card).unit)) ?? ""}`);
               },
               [
@@ -27904,30 +29025,32 @@ ${cue.notes ?? ""}`;
                 () => (get(report), get(card), untrack(() => get(report).fmt(get(card).peak[get(card).k], get(card).p)))
               ]
             );
-            append($$anchor3, fragment_16);
+            append($$anchor3, fragment_18);
           };
-          if_block(node_35, ($$render) => {
-            if (get(modal) === "leave") $$render(consequent_18);
-            else if (get(modal) === "import") $$render(consequent_19, 1);
-            else if (get(modal) === "busy") $$render(consequent_21, 2);
-            else if (get(modal) === "error") $$render(consequent_31, 3);
-            else if (get(modal) === "privacy") $$render(consequent_35, 4);
-            else if (get(modal) === "day" && get(selected)) $$render(consequent_37, 5);
-            else if (get(modal) === "detail" && get(card)) $$render(consequent_40, 6);
+          if_block(node_39, ($$render) => {
+            if (get(modal) === "dates") $$render(consequent_21);
+            else if (get(modal) === "settings") $$render(consequent_23, 1);
+            else if (get(modal) === "leave") $$render(consequent_24, 2);
+            else if (get(modal) === "import") $$render(consequent_25, 3);
+            else if (get(modal) === "busy") $$render(consequent_27, 4);
+            else if (get(modal) === "error") $$render(consequent_37, 5);
+            else if (get(modal) === "privacy") $$render(consequent_41, 6);
+            else if (get(modal) === "day" && get(selected)) $$render(consequent_43, 7);
+            else if (get(modal) === "detail" && get(card)) $$render(consequent_46, 8);
           });
         }
-        event("click", button_21, close);
+        event("click", button_24, close);
         append($$anchor2, fragment_6);
       };
-      if_block(node_23, ($$render) => {
-        if (get(modal) === "story") $$render(consequent_17);
+      if_block(node_27, ($$render) => {
+        if (get(modal) === "story") $$render(consequent_20);
         else $$render(alternate_8, -1);
       });
     }
     reset(dialog_1);
     bind_this(dialog_1, ($$value) => set(dialog, $$value), () => get(dialog));
     template_effect(
-      ($0, $1, $2, $3, $4, $5, $6, $7) => {
+      ($0, $1, $2, $3, $4, $5, $6, $7, $8, $9) => {
         set_text(text2, $0);
         set_text(text_1, cz() ? "EN" : "CS");
         set_text(text_2, $1);
@@ -27936,17 +29059,24 @@ ${cue.notes ?? ""}`;
         set_text(text_7, $2);
         set_text(text_8, $3);
         set_text(text_9, $4);
-        set_text(text_10, $5);
-        set_text(text_13, $6);
-        set_text(text_38, $7);
+        set_text(text_10, `${$5 ?? ""} \xB7 ${(get(playlist), untrack(() => get(playlist).length * 5)) ?? ""} s`);
+        set_text(text_11, $6);
+        set_text(text_13, $7);
+        set_text(text_17, $8);
+        if (select_value !== (select_value = get(range) ? -1 : get(year))) {
+          select.value = (select.__value = select_value) ?? "", select_option(select, select_value);
+        }
+        set_text(text_42, $9);
         classes = set_class(dialog_1, 1, "", null, classes, { story: get(modal) === "story" });
       },
       [
         () => (get(t), untrack(() => get(t)("On device only", "Pouze v za\u0159\xEDzen\xED"))),
         () => (get(t), untrack(() => get(t)("Import", "Importovat"))),
-        () => (get(year), get(t), untrack(() => get(year) ? get(t)("Your year", "Tv\u016Fj rok") : get(t)("Your life", "Tv\u016Fj \u017Eivot"))),
+        () => (get(range), get(t), get(year), untrack(() => get(range) ? get(t)("Your days", "Tv\xE9 dny") : get(year) ? get(t)("Your year", "Tv\u016Fj rok") : get(t)("Your life", "Tv\u016Fj \u017Eivot"))),
         () => (get(t), untrack(() => get(t)("in motion.", "v pohybu."))),
         () => (get(t), untrack(() => get(t)("Play my story", "P\u0159ehr\xE1t p\u0159\xEDb\u011Bh"))),
+        () => (get(t), untrack(() => get(t)("Edit story", "Upravit p\u0159\xEDb\u011Bh"))),
+        () => (get(range), get(period), get(t), untrack(() => get(range) ? get(period) : get(t)("Custom dates", "Vlastn\xED obdob\xED"))),
         () => (get(t), untrack(() => get(t)("Overview", "P\u0159ehled"))),
         () => (get(t), untrack(() => get(t)("All time", "Celkem"))),
         () => (get(t), untrack(() => get(t)("Privacy & calculations", "Soukrom\xED a v\xFDpo\u010Dty")))
@@ -27964,14 +29094,26 @@ ${cue.notes ?? ""}`;
     });
     event("click", button_3, () => set(modal, "import"));
     event("click", button_5, play);
-    bind_select_value(select, () => get(year), ($$value) => set(year, $$value));
-    event("change", select, () => set(index2, set(slide, 0)));
-    event("click", button_11, () => set(modal, "privacy"));
+    event("click", button_6, () => {
+      if (!get(sound)) {
+        set(track, "silent");
+        switchTrack();
+      }
+      set(modal, "settings");
+    });
+    event("click", button_7, chooseDates);
+    event("change", select, (e) => {
+      set(year, Number(e.currentTarget.value));
+      set(range, null);
+      set(hiddenSlides, []);
+      set(index2, set(slide, 0));
+    });
+    event("click", button_14, () => set(modal, "privacy"));
     event("cancel", dialog_1, preventDefault(close));
     append($$anchor, fragment);
     pop();
   }
-  var root2, root_12, root_22, root_32, root_42, root_52, root_62, root_72, root_82, root_92, root_102, root_112, root_122, root_13, root_14, root_15, root_16, root_17, root_18, root_19, root_20, root_21, root_222, root_23, root_24, root_25, root_26, root_27, root_28, root_29, root_30, root_31, root_322, root_33, root_34, root_35, root_36, root_37, root_38, root_39, root_40, root_41, root_422, root_43, root_44, root_45, root_46, root_47;
+  var root3, root_13, root_23, root_33, root_43, root_53, root_63, root_73, root_83, root_92, root_102, root_112, root_122, root_132, root_14, root_15, root_16, root_17, root_18, root_19, root_20, root_21, root_222, root_232, root_24, root_25, root_26, root_27, root_28, root_29, root_30, root_31, root_322, root_332, root_34, root_35, root_36, root_37, root_38, root_39, root_40, root_41, root_422, root_432, root_44, root_45, root_46, root_47, root_48, root_49, root_50, root_51, root_522, root_532, root_54;
   var init_Dashboard = __esm({
     "src/Dashboard.svelte"() {
       init_init_operations();
@@ -27979,58 +29121,68 @@ ${cue.notes ?? ""}`;
       init_legacy3();
       init_client();
       init_index_client();
+      init_Discover();
+      init_insights();
+      init_portraits();
       init_Highlights();
       init_data();
       init_art();
       init_story();
-      root2 = from_svg(`<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path></path></svg>`);
-      root_12 = from_html(`<canvas width="1000" height="1000"></canvas>`);
-      root_22 = from_html(`<button> </button>`);
-      root_32 = from_html(`<div class="demos" aria-label="Android demos"><span> </span> <!></div>`);
-      root_42 = from_svg(`<path fill="none" opacity=".17" stroke-width="2"></path>`);
-      root_52 = from_html(`<svg class="streamers" viewBox="0 0 640 480" preserveAspectRatio="none" aria-hidden="true"></svg> <canvas class="rings" width="1000" height="1000"></canvas>`, 1);
-      root_62 = from_svg(`<ellipse cx="410" cy="250" fill="none"></ellipse>`);
-      root_72 = from_html(`<svg class="waves" viewBox="0 0 700 500" preserveAspectRatio="none" aria-hidden="true"></svg> <canvas class="rings" width="1000" height="1000"></canvas>`, 1);
-      root_82 = from_html(`<button class="demo"> </button>`);
-      root_92 = from_html(`<option> </option>`);
-      root_102 = from_html(`<p class="coverage"> </p>`);
-      root_112 = from_html(`<p class="limited"> </p>`);
-      root_122 = from_html(`<p> <button class="link"> </button></p>`);
-      root_13 = from_html(`<p class="explain"> </p>`);
-      root_14 = from_html(`<div class="change limited"> </div>`);
-      root_15 = from_html(`<div class="change"><b> </b> </div>`);
-      root_16 = from_html(`<div class="change"> </div>`);
-      root_17 = from_html(`<i></i>`);
-      root_18 = from_html(`<button class="card"><div class="row label"><!> <div class="grow"></div> <span><!></span></div> <div class="val"> <small> </small></div> <!> <div class="bars"></div> <div class="range"><span> </span><span> </span></div></button>`);
-      root_19 = from_html(`<details class="hidden"><summary> </summary> <p> </p></details>`);
-      root_20 = from_html(`<button class="yearlink"> <!></button>`);
-      root_21 = from_html(`<div></div>`);
-      root_222 = from_html(`<span> </span>`);
-      root_23 = from_html(`<!> <div class="heat"></div> <div class="months"></div>`, 1);
-      root_24 = from_html(`<!> <section class="chart"><div class="row"><h2> </h2> <div class="grow"></div> <select aria-label="Metric"></select></div> <div class="scroll"></div> <p> </p></section>`, 1);
-      root_25 = from_html(`<p> </p>`);
-      root_26 = from_html(`<div><b></b></div>`);
-      root_27 = from_svg(`<path d="M2 2l20 20"></path>`);
-      root_28 = from_html(`<small role="alert"> </small>`);
-      root_29 = from_html(`<canvas class="gstory" width="1000" height="1000"></canvas>`);
-      root_30 = from_html(`<div class="scene"><button class="tap-next"></button> <!> <h2> </h2> <strong> </strong> <p> </p></div>`);
-      root_31 = from_html(`<div><div class="track"></div> <div class="row tools"><strong> </strong> <div class="grow"></div> <button class="music"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 17V5l10-2v12M10 9l10-2"></path><ellipse cx="7" cy="17" rx="3" ry="2.5"></ellipse><ellipse cx="17" cy="15" rx="3" ry="2.5"></ellipse><!></svg></button> <button aria-label="Pause / play"><!></button> <button aria-label="Save PNG" title="Save PNG"><!></button> <button aria-label="Close"><!></button></div> <button class="save-story"><!> <span aria-live="polite"> </span></button> <!> <!> <div class="row controls"><button aria-label="Previous"><!></button><button class="story-home">Health Wrapped</button><button aria-label="Next"><!></button></div></div>`);
-      root_322 = from_html(`<h2> </h2> <p> </p> <button class="primary leave"> </button>`, 1);
-      root_33 = from_html(`<h2> </h2> <p> </p> <div class="formats"><details><summary>Google Fit \xB7 ZIP / CSV</summary> <p> </p></details> <details><summary>Google Health / Fitbit \xB7 ZIP / CSV / JSON</summary> <p> </p></details> <details><summary>Apple Health \xB7 ZIP / XML</summary> <p> </p></details> <details><summary>Health Connect \xB7 ZIP / DB / NDJSON</summary> <p> </p></details> <details><summary>Mi Fitness \xB7 ZIP / CSV</summary> <p> </p></details></div> <button class="primary"><!> </button>`, 1);
-      root_34 = from_html(`<h2> </h2> <!> <progress max="1"></progress><button> </button>`, 1);
-      root_35 = from_html(`<div> </div>`);
-      root_36 = from_html(`<details class="layout-report" open=""><summary> </summary> <p> </p> <!> <p> </p></details>`);
-      root_37 = from_html(`<p class="diagnostics"> </p> <!> <!>`, 1);
-      root_38 = from_html(`<h2> </h2> <!> <p> </p> <!> <button class="primary"> </button>`, 1);
-      root_39 = from_html(`<p> </p> <p> </p>`, 1);
-      root_40 = from_html(`<h2> </h2> <p> </p> <!> <p> </p>`, 1);
-      root_41 = from_html(`<div class="dayrow"><span> </span><b> </b></div>`);
-      root_422 = from_html(`<h2> </h2> <p> </p> <!>`, 1);
-      root_43 = from_html(`<div class="compare"><b> </b> <br/> </div>`);
-      root_44 = from_html(`<div class="month"><span> </span> <div><b></b></div> </div>`);
-      root_45 = from_html(`<h2> </h2> <p> </p> <!> <!> <!> <p> </p>`, 1);
-      root_46 = from_html(`<button class="x" aria-label="Close"><!></button> <!>`, 1);
-      root_47 = from_html(`<input hidden="" type="file" multiple="" accept=".zip,.xml,.csv,.db,.sqlite,.ndjson,.json"/> <header><div class="wrap row"><button class="brand"><!>Health Wrapped</button> <div class="grow"></div> <button class="privacy"><!> </button> <button class="lang"> </button> <button class="import"><!> </button></div></header> <div class="wrap"><!> <section class="hero"><!> <div class="intro"><div class="eyebrow"><span> </span> </div> <h1> <br/><em> </em></h1> <button class="primary"><!> </button></div></section> <div class="row heading"><h2> </h2> <!> <div class="grow"></div> <select aria-label="Year"><option> </option><!></select></div> <!> <!> <!> <!> <!> <div class="grid"></div> <!> <!> <footer><button><!> </button></footer></div> <dialog><!></dialog>`, 1);
+      root3 = from_svg(`<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path></path></svg>`);
+      root_13 = from_html(`<canvas width="1000" height="1000"></canvas>`);
+      root_23 = from_html(`<button> </button>`);
+      root_33 = from_html(`<div class="demos" aria-label="Android demos"><span> </span> <!></div>`);
+      root_43 = from_svg(`<path fill="none" opacity=".17" stroke-width="2"></path>`);
+      root_53 = from_html(`<svg class="streamers" viewBox="0 0 640 480" preserveAspectRatio="none" aria-hidden="true"></svg> <canvas class="rings" width="1000" height="1000"></canvas>`, 1);
+      root_63 = from_svg(`<ellipse cx="410" cy="250" fill="none"></ellipse>`);
+      root_73 = from_html(`<svg class="waves" viewBox="0 0 700 500" preserveAspectRatio="none" aria-hidden="true"></svg> <canvas class="rings" width="1000" height="1000"></canvas>`, 1);
+      root_83 = from_html(`<button class="demo"> </button>`);
+      root_92 = from_html(`<option disabled=""> </option>`);
+      root_102 = from_html(`<option> </option>`);
+      root_112 = from_html(`<p class="coverage"> </p>`);
+      root_122 = from_html(`<p class="limited"> </p>`);
+      root_132 = from_html(`<p> <button class="link"> </button></p>`);
+      root_14 = from_html(`<p class="explain"> </p>`);
+      root_15 = from_html(`<div class="change limited"> </div>`);
+      root_16 = from_html(`<div class="change"><b> </b> </div>`);
+      root_17 = from_html(`<div class="change"> </div>`);
+      root_18 = from_html(`<i></i>`);
+      root_19 = from_html(`<button class="card"><div class="row label"><!> <div class="grow"></div> <span><!></span></div> <div class="val"> <small> </small></div> <!> <div class="bars"></div> <div class="range"><span> </span><span> </span></div></button>`);
+      root_20 = from_html(`<details class="hidden"><summary> </summary> <p> </p></details>`);
+      root_21 = from_html(`<!><!>`, 1);
+      root_222 = from_html(`<button class="yearlink"> <!></button>`);
+      root_232 = from_html(`<div></div>`);
+      root_24 = from_html(`<span> </span>`);
+      root_25 = from_html(`<!> <div class="heat"></div> <div class="months"></div>`, 1);
+      root_26 = from_html(`<!> <section class="chart"><div class="row"><h2> </h2> <div class="grow"></div> <select aria-label="Metric"></select></div> <div class="scroll"></div> <p> </p></section>`, 1);
+      root_27 = from_html(`<p> </p>`);
+      root_28 = from_html(`<div><b></b></div>`);
+      root_29 = from_svg(`<path d="M2 2l20 20"></path>`);
+      root_30 = from_html(`<small role="alert"> </small>`);
+      root_31 = from_html(`<canvas width="500" height="500" class="gstory portrait"></canvas>`);
+      root_322 = from_html(`<canvas class="gstory" width="1000" height="1000"></canvas>`);
+      root_332 = from_html(`<div><button class="tap-next"></button> <!> <h2> </h2> <strong> </strong> <p> </p></div>`);
+      root_34 = from_html(`<div><div class="track"></div> <div class="row tools"><strong> </strong> <div class="grow"></div> <button class="music"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 17V5l10-2v12M10 9l10-2"></path><ellipse cx="7" cy="17" rx="3" ry="2.5"></ellipse><ellipse cx="17" cy="15" rx="3" ry="2.5"></ellipse><!></svg></button> <button aria-label="Pause / play"><!></button> <button aria-label="Save PNG" title="Save PNG"><!></button> <button aria-label="Close"><!></button></div> <button class="save-story"><!> <span aria-live="polite"> </span></button> <!> <!> <div class="row controls"><button aria-label="Previous"><!></button><button class="story-home">Health Wrapped</button><button aria-label="Next"><!></button></div></div>`);
+      root_35 = from_html(`<h2> </h2> <div class="options"><label> <input type="date"/></label> <label> <input type="date"/></label> <p> </p> <button class="primary"> </button></div>`, 1);
+      root_36 = from_html(`<label><input type="checkbox"/><span> <small> </small></span></label>`);
+      root_37 = from_html(`<small> </small>`);
+      root_38 = from_html(`<h2> </h2> <div class="options"><label> <select><option> </option><option> </option></select></label> <label> <select><option>Pulse</option><option>Afterglow</option><option> </option></select></label> <label><input type="checkbox"/> </label> <small> </small> <div class="story-selection"><button> </button> <button> </button></div> <div class="choices"></div> <!> <button class="primary"> </button></div>`, 1);
+      root_39 = from_html(`<h2> </h2> <p> </p> <button class="primary leave"> </button>`, 1);
+      root_40 = from_html(`<h2> </h2> <p> </p> <div class="formats"><details><summary>Google Fit \xB7 ZIP / CSV</summary> <p> </p></details> <details><summary>Google Health / Fitbit \xB7 ZIP / CSV / JSON</summary> <p> </p></details> <details><summary>Apple Health \xB7 ZIP / XML</summary> <p> </p></details> <details><summary>Health Connect \xB7 ZIP / DB / NDJSON</summary> <p> </p></details> <details><summary>Mi Fitness \xB7 ZIP / CSV</summary> <p> </p></details></div> <button class="primary"><!> </button>`, 1);
+      root_41 = from_html(`<h2> </h2> <!> <progress max="1"></progress><button> </button>`, 1);
+      root_422 = from_html(`<div> </div>`);
+      root_432 = from_html(`<details class="layout-report" open=""><summary> </summary> <p> </p> <!> <p> </p></details>`);
+      root_44 = from_html(`<p class="diagnostics"> </p> <!> <!>`, 1);
+      root_45 = from_html(`<h2> </h2> <!> <p> </p> <!> <button class="primary"> </button>`, 1);
+      root_46 = from_html(`<p> </p> <p> </p>`, 1);
+      root_47 = from_html(`<h2> </h2> <div class="status"> <br/> <br/> </div> <p> </p> <p> </p> <!> <p> </p>`, 1);
+      root_48 = from_html(`<div class="dayrow"><span> </span><b> </b></div>`);
+      root_49 = from_html(`<h2> </h2> <p> </p> <!>`, 1);
+      root_50 = from_html(`<div class="compare"><b> </b> <br/> </div>`);
+      root_51 = from_html(`<div class="month"><span> </span> <div><b></b></div> </div>`);
+      root_522 = from_html(`<h2> </h2> <p> </p> <!> <!> <!> <p> </p>`, 1);
+      root_532 = from_html(`<button class="x" aria-label="Close"><!></button> <!>`, 1);
+      root_54 = from_html(`<input hidden="" type="file" multiple="" accept=".zip,.xml,.csv,.db,.sqlite,.ndjson,.json"/> <header><div class="wrap row"><button class="brand"><!>Health Wrapped</button> <div class="grow"></div> <button class="privacy"><!> </button> <button class="lang"> </button> <button class="import"><!> </button></div></header> <div class="wrap"><!> <section class="hero"><!> <div class="intro"><div class="eyebrow"><span> </span> </div> <h1> <br/><em> </em></h1> <button class="primary"><!> </button></div></section> <div class="preferences"><button class="customize"> </button> <button class="custom-dates"> </button> <!></div> <div class="row heading"><h2> </h2> <!> <div class="grow"></div> <select aria-label="Year"><!><option> </option><!></select></div> <!> <!> <!> <!> <!> <div class="grid"></div> <!> <!> <footer><button><!> </button></footer></div> <dialog><!></dialog>`, 1);
     }
   });
 
@@ -28066,7 +29218,7 @@ ${cue.notes ?? ""}`;
     var node = first_child(fragment);
     {
       var consequent = ($$anchor2) => {
-        var div = root3();
+        var div = root4();
         let classes;
         var node_1 = child(div);
         Dashboard(node_1, {
@@ -28099,7 +29251,7 @@ ${cue.notes ?? ""}`;
         append($$anchor2, div);
       };
       var alternate_2 = ($$anchor2) => {
-        var div_1 = root_53();
+        var div_1 = root_55();
         var header = child(div_1);
         var div_2 = child(header);
         var button = child(div_2);
@@ -28119,7 +29271,7 @@ ${cue.notes ?? ""}`;
         var div_4 = sibling(p, 2);
         each(div_4, 4, () => ["apple", "google"], index, ($$anchor3, key2) => {
           const android = derived_safe_equal(() => key2 === "google");
-          var button_3 = root_48();
+          var button_3 = root_410();
           let classes_1;
           var span = child(button_3);
           var svg = child(span);
@@ -28243,7 +29395,7 @@ ${cue.notes ?? ""}`;
     append($$anchor, fragment);
     pop();
   }
-  var root3, root_110, root_210, root_310, root_48, root_53;
+  var root4, root_110, root_210, root_310, root_410, root_55;
   var init_App = __esm({
     "src/App.svelte"() {
       init_init_operations();
@@ -28252,12 +29404,12 @@ ${cue.notes ?? ""}`;
       init_client();
       init_Dashboard();
       init_art();
-      root3 = from_html(`<div><!></div>`);
+      root4 = from_html(`<div><!></div>`);
       root_110 = from_svg(`<path fill="none" stroke-width="2" opacity=".14"></path>`);
       root_210 = from_svg(`<ellipse cx="250" cy="125" transform="rotate(-23 250 125)" fill="none" opacity=".21"></ellipse>`);
       root_310 = from_html(`<canvas width="1000" height="1000"></canvas>`);
-      root_48 = from_html(`<button><span class="showcase"><svg viewBox="0 0 500 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><!></svg> <!></span> <span class="copy"><span class="tag"> </span> <strong> </strong> <span class="description"> </span> <span class="launch"> <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"></path></svg></span></span></button>`);
-      root_53 = from_html(`<div class="welcome"><header><div class="wrap row"><button class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#fafafa"></rect><path d="M5 18h6l4-9 5 18 4-9h7" fill="none" stroke="#131416" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>Health Wrapped</button> <div class="grow"></div> <input hidden="" multiple="" type="file" accept=".zip,.xml,.csv,.db,.sqlite,.ndjson,.json"/> <button class="import"> </button> <button class="lang"> </button></div></header> <div class="choice"><h1> </h1> <p> </p> <div class="platforms"></div> <p class="offline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 15v2"></path></svg> </p></div></div>`);
+      root_410 = from_html(`<button><span class="showcase"><svg viewBox="0 0 500 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><!></svg> <!></span> <span class="copy"><span class="tag"> </span> <strong> </strong> <span class="description"> </span> <span class="launch"> <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"></path></svg></span></span></button>`);
+      root_55 = from_html(`<div class="welcome"><header><div class="wrap row"><button class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#fafafa"></rect><path d="M5 18h6l4-9 5 18 4-9h7" fill="none" stroke="#131416" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>Health Wrapped</button> <div class="grow"></div> <input hidden="" multiple="" type="file" accept=".zip,.xml,.csv,.db,.sqlite,.ndjson,.json"/> <button class="import"> </button> <button class="lang"> </button></div></header> <div class="choice"><h1> </h1> <p> </p> <div class="platforms"></div> <p class="offline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 15v2"></path></svg> </p></div></div>`);
     }
   });
 

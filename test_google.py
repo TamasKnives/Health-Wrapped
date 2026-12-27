@@ -102,10 +102,10 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
             site + path
             for path in [
                 "",
-                "src/style.css",
-                "assets/media.js",
-                "assets/importer.js",
-                "assets/app.js",
+                "src/style.css?v=1.9.0",
+                "assets/media.js?v=1.9.0",
+                "assets/importer.js?v=1.9.0",
+                "assets/app.js?v=1.9.0",
             ]
         ]
         assert sorted(requests) == sorted(expected), requests

@@ -4,7 +4,7 @@
 
 **[Open Health Wrapped](https://tamasknives.github.io/Health-Wrapped/)** &nbsp; · &nbsp; [Try a demo](#try-it-in-a-minute) &nbsp; · &nbsp; [Supported files](#bring-your-data) &nbsp; · &nbsp; [Privacy](#what-stays-on-your-device)
 
-English & Čeština &nbsp; · &nbsp; iOS & Android exports &nbsp; · &nbsp; v1.8.3
+English & Čeština &nbsp; · &nbsp; iOS & Android exports &nbsp; · &nbsp; v1.9.0
 
 </div>
 
@@ -15,7 +15,14 @@ What was your busiest day? How far did you walk since you got your first phone? 
 
 ## Try it in a minute
 
-Choose a demo, pick a year or **All time**, then select **Play my story**. Use **Import** whenever you’re ready to explore your own data.
+Choose a platform to explore a fictional year. Select **Play my story** or try **Edit story → Quick recap** for a vertical video up to 15 seconds long. Use **Import** when you’re ready to explore your own data.
+
+## New in 1.9
+
+- **Discover your activity personality.** After 14 recorded step days, your patterns unlock one of six illustrated endings.
+- **Collect seven achievements.** Explore your strongest weeks, seasonal averages, local distance comparisons and lifetime milestones.
+- **Make the story yours.** Choose dates, slides and a soundtrack. Save one PNG or a 1080 × 1920 video in MP4 or WebM, depending on browser support.
+- **Review before sharing.** Heart rate, sleep, headphone levels and calories start hidden in stories. Check every selected card, including the recap, for details you want to keep private.
 
 ## Bring your data
 

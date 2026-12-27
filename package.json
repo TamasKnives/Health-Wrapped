@@ -1,9 +1,9 @@
 {
   "name": "health-wrapped",
-  "version": "1.8.3",
+  "version": "1.9.0",
   "description": "Local health export reader, dashboard and video story maker",
   "scripts": {
-    "test": "python test.py && python test_google.py && python test_takeout.py && python test_fit.py",
+    "test": "python test.py && python test_google.py && python test_takeout.py && python test_fit.py && python test_v19.py",
     "build": "node build.mjs"
   },
   "keywords": [],

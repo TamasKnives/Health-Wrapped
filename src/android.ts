@@ -1,3 +1,4 @@
+import { sampleHour, winningHours } from './hours';
 import initSqlJs from 'sql.js/dist/sql-wasm-browser.js';
 import { entries, openEntry } from './zip';
 
@@ -6,7 +7,7 @@ const days = new Map<string, any>();
 let multiple = false,
   missingOffset = false,
   skipped = 0;
-function add(time: number, offset: any, source: any, k: string, value: number) {
+function add(time: number, offset: any, source: any, k: string, value: number, end?: number) {
   if (
     !Number.isFinite(value) ||
     value < 0 ||
@@ -34,6 +35,8 @@ function add(time: number, offset: any, source: any, k: string, value: number) {
   }
   if (!d.by.has(k)) d.by.set(k, new Map());
   const totals = d.by.get(k);
+  if (k === 'steps' && (end == null || end - time <= 3600000))
+    sampleHour(d, source, new Date(time + offset * 1000).getUTCHours(), value);
   totals.set(source, (totals.get(source) || 0) + value);
   if (totals.size > 1) multiple = true;
 }
@@ -54,7 +57,7 @@ function record(r: any) {
     src = r.metadata?.dataOriginPackage;
   switch (r.recordType) {
     case 'StepsRecord':
-      add(at, zone, src, 'steps', r.count);
+      add(at, zone, src, 'steps', r.count, r.endTime ? Date.parse(r.endTime) : undefined);
       break;
     case 'DistanceRecord':
       if (r.meters != null) add(at, zone, src, 'km', r.meters / 1000);
@@ -107,15 +110,26 @@ async function database(bytes: Uint8Array) {
         st?.free();
       }
     }
+    const stepEnd =
+      tables.has('steps_record_table') &&
+      db
+        .exec('PRAGMA table_info(steps_record_table)')[0]
+        ?.values.some((column) => column[1] === 'end_time');
     for (const [table, column, key, scale] of [
       ['steps_record_table', 'count', 'steps', 1],
       ['distance_record_table', 'distance', 'km', 1000],
       ['active_calories_burned_record_table', 'energy', 'move', 1000],
       ['floors_climbed_record_table', 'floors', 'floors', 1],
     ] as const) {
-      read(table, 'start_time,start_zone_offset,app_info_id,' + column, (time, off, id, val) => {
-        if (typeof val === 'number') add(time, off, id, key, val / scale);
-      });
+      read(
+        table,
+        'start_time,start_zone_offset,app_info_id,' +
+          column +
+          (stepEnd && key === 'steps' ? ',end_time' : ''),
+        (time, off, id, val, end) => {
+          if (typeof val === 'number') add(time, off, id, key, val / scale, end);
+        },
+      );
     }
     read(
       'resting_heart_rate_record_table',
@@ -204,6 +218,8 @@ export async function readAndroid(file: File) {
     const row: any = { date: d.date };
     for (const [key, map] of d.by) row[key] = Math.max(...map.values());
     for (const key of ['heart', 'rest']) if (d[key + 'N']) row[key] = d[key + 'Sum'] / d[key + 'N'];
+    const hours = winningHours(d, d.by.get('steps'));
+    if (hours?.length) row.hours = hours;
     result.push(row);
   }
   if (!result.length) throw Error('records');

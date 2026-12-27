@@ -81,6 +81,7 @@ export function draw(node: HTMLCanvasElement) {
 }
 
 // Draw a shareable story card at 1080 × 1920 pixels.
+import { portrait, numberFrame } from './portraits';
 export function renderSlide(
   s: any,
   y: string | number,
@@ -89,10 +90,11 @@ export function renderSlide(
   google = false,
   xiaomi = false,
   label = '',
+  progress = 1,
+  canvas = document.createElement('canvas'),
 ) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1080;
-  canvas.height = 1920;
+  if (canvas.width !== 1080) canvas.width = 1080;
+  if (canvas.height !== 1920) canvas.height = 1920;
   const c = canvas.getContext('2d')!;
   c.fillStyle = google ? '#192333' : '#080809';
   c.fillRect(0, 0, 1080, 1920);
@@ -103,7 +105,8 @@ export function renderSlide(
     c.ellipse(540, 600, 370 + k * 17, 370 + k * 10, k * 0.026, 0, 7);
     c.stroke();
   }
-  if (google) rosette(c, 540, 600, 765, 1, i % 4);
+  if (s.art) portrait(c, s, 540, 600, 765, progress);
+  else if (google) rosette(c, 540, 600, 765, 1, i % 4);
   else rings(c, 540, 600, 765);
   function line(text: string, y: number, size: number, color = '#fff') {
     c.textAlign = 'center';
@@ -125,7 +128,7 @@ export function renderSlide(
     44,
   );
   line(s.title, 1220, 74);
-  line(s.value, 1430, 172, s.color);
+  line(numberFrame(s.value, s.cz, progress), 1430, 172, s.color);
   let str = '',
     pos = 1570;
   for (const w of s.sub.split(' ')) {
