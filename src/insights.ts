@@ -166,7 +166,17 @@ export function insights(report: Report, history: Day[], t: Translate) {
       t('Week of ', 'Týden od ') + date(week[0]),
       '#baff42',
     );
-  if (month) fact(t('Best month', 'Nejlepší měsíc'), fmt(month[1]) + unit, month[0], '#ffb85b');
+  if (month)
+    fact(
+      t('Best month', 'Nejlepší měsíc'),
+      fmt(month[1]) + unit,
+      new Date(month[0] + '-01').toLocaleDateString(t('en-US', 'cs-CZ'), {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }),
+      '#ffb85b',
+    );
   if (km)
     fact(
       t('Longest day by distance', 'Nejdelší vzdálenost za den'),
@@ -186,7 +196,9 @@ export function insights(report: Report, history: Day[], t: Translate) {
         rows.length,
       '#c5adff',
     );
-  const extra = [...facts];
+  const extra: any[] = [...facts];
+  if (timed) extra.at(-1).series = hours;
+
   if (km)
     extra.push({
       title: t('Prague to Ostrava', 'Z Prahy do Ostravy'),
@@ -196,6 +208,7 @@ export function insights(report: Report, history: Day[], t: Translate) {
         'Tvoje vzdálenost v cestách dlouhých přibližně 278 km vzdušnou čarou.',
       ),
       color: '#58dcff',
+      symbol: 'route',
     });
   if (earned.length)
     extra.push({
@@ -203,6 +216,7 @@ export function insights(report: Report, history: Day[], t: Translate) {
       value: earned.length + ' / ' + badges.length,
       sub: earned.map((b) => b.name).join(' · '),
       color: '#ffbe63',
+      symbol: 'star',
       recap: true,
     });
   const stats = [
@@ -323,11 +337,17 @@ export function insights(report: Report, history: Day[], t: Translate) {
             ' získaných úspěchů',
           )
         : t('Your highlights', 'Tvoje nejlepší momenty'),
-      value: personality?.value ?? fmt(report.days.length) + t(' days', ' dní'),
+      value:
+        personality?.value ??
+        fmt(report.days.length) +
+          t(
+            report.days.length === 1 ? ' day' : ' days',
+            report.days.length === 1 ? ' den' : report.days.length < 5 ? ' dny' : ' dní',
+          ),
       sub: [stats, wins].filter(Boolean).join('  •  '),
       color: '#ffda82',
       accent: personality?.color,
-      art: personality?.art,
+      art: 'trophy',
       summary: true,
     });
   }

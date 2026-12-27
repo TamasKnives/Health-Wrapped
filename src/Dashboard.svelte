@@ -2,10 +2,10 @@
   import { onMount, onDestroy } from 'svelte';
   import Discover from './Discover.svelte';
   import { insights } from './insights';
-  import { reveal, countUp } from './portraits';
+  import { numberFrame } from './portraits';
   import Highlights from './Highlights.svelte';
   import { summary, sample, calendar } from './data';
-  import { draw, save, connect } from './art';
+  import { draw, save, connect, previewMark } from './art';
 
   export let google = false;
   export let cz = false;
@@ -15,6 +15,20 @@
   import { saveStory, soundtrack } from './story';
   let exporting;
   let sound = true;
+  let animated = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let webm = false;
+  function editStory() {
+    if (!sound) {
+      track = 'silent';
+      switchTrack();
+    }
+    slide = 0;
+    elapsed = 0;
+    modal = 'settings';
+  }
+  $: phase = animated ? elapsed / 5000 : 0;
+  $: opening = animated ? 1 - (1 - Math.min(1, elapsed / 1650)) ** 3 : 1;
+
   let player;
   let track = 'pulse';
   let online = navigator.onLine;
@@ -93,6 +107,8 @@
         takeout ? providerName : '',
         sound,
         track,
+        animated,
+        webm,
         job.signal,
         (n) => (completed = n),
       );
@@ -305,7 +321,7 @@
   function play() {
     slide = 0;
     elapsed = 0;
-    paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    paused = false;
     modal = 'story';
     syncMusic(sound && !paused);
   }
@@ -329,14 +345,20 @@
       syncMusic(!document.hidden && modal === 'story' && sound && !paused);
     }
     document.addEventListener('visibilitychange', visibility);
-    const timer = setInterval(() => {
+    let lastTick = performance.now();
+    let timer;
+    function tick(now) {
+      const delta = Math.min(100, now - lastTick);
+      lastTick = now;
       if (modal === 'story' && !paused && !document.hidden) {
-        elapsed += 50;
+        elapsed += delta;
         if (elapsed >= 5000) go(1);
       }
-    }, 50);
+      timer = requestAnimationFrame(tick);
+    }
+    timer = requestAnimationFrame(tick);
     return () => {
-      clearInterval(timer);
+      cancelAnimationFrame(timer);
       document.removeEventListener('visibilitychange', visibility);
     };
   });
@@ -466,22 +488,18 @@
             ? t('Your year', 'Tvůj rok')
             : t('Your life', 'Tvůj život')}<br /><em>{t('in motion.', 'v pohybu.')}</em>
       </h1>
-      <button class="primary" on:click={play}
-        >{@render icon('play', 18)}{t('Play my story', 'Přehrát příběh')}</button
-      >
+      <div class="story-actions">
+        <button class="primary" on:click={play}
+          >{@render icon('play', 18)}{t('Play my story', 'Přehrát příběh')}</button
+        >
+
+        <button class="customize" on:click={editStory}
+          >{t('Edit story', 'Upravit příběh')} · {playlist.length * 5} s</button
+        >
+      </div>
     </div>
   </section>
   <div class="preferences">
-    <button
-      class="customize"
-      on:click={() => {
-        if (!sound) {
-          track = 'silent';
-          switchTrack();
-        }
-        modal = 'settings';
-      }}>{t('Edit story', 'Upravit příběh')} · {playlist.length * 5} s</button
-    >
     <button class="custom-dates" on:click={chooseDates}
       >{range ? period : t('Custom dates', 'Vlastní období')}</button
     >
@@ -677,6 +695,7 @@
     <div
       class="storybody"
       class:paused
+      class:still={!animated}
       style:--c={story.color}
       on:touchstart={(e) => {
         swiped = false;
@@ -740,14 +759,25 @@
         >
         <button aria-label="Close" on:click={close}>{@render icon('close')}</button>
       </div>
-      <button class="save-story" disabled={!!exporting} on:click={downloadStory}>
-        {@render icon('save', 16)}
-        <span aria-live="polite"
-          >{exporting
-            ? t('Keep open', 'Nezavírej') + ' ' + completed + ' / ' + playlist.length
-            : t('Save video', 'Uložit video') + ' · ' + playlist.length * 5 + ' s'}</span
+      <div class="story-export">
+        <button class="edit-playing" disabled={!!exporting} on:click={editStory}
+          >{t('Edit story', 'Upravit příběh')}</button
         >
-      </button>
+        <button class="save-story" disabled={!!exporting} on:click={downloadStory}>
+          {@render icon('save', 16)}
+          <span aria-live="polite"
+            >{exporting
+              ? t('Keep open', 'Nezavírej') +
+                ' ' +
+                Math.floor((completed / playlist.length) * 100) +
+                '%'
+              : (webm ? 'WebM' : t('Save video', 'Uložit video')) +
+                ' · ' +
+                playlist.length * 5 +
+                ' s'}</span
+          >
+        </button>
+      </div>
       {#if exportFailed}<small role="alert"
           >{t(
             'Video encoding failed. Try muting music or using a recent desktop Chrome or Edge.',
@@ -763,23 +793,15 @@
               swiped = false;
             }}
           ></button>
-          {#if story.art}<canvas width="500" height="500" class="gstory portrait" use:reveal={story}
-            ></canvas>{:else if google}<canvas
-              class="gstory"
-              width="1000"
-              height="1000"
-              use:connect={slide % 4}
-            ></canvas>{:else}<div
-              class="orb type{slide % 4}"
-              style:transform={'rotate(' + slide * 32 + 'deg)'}
-            >
-              {#each Array(20) as _, i}<i style:--i={i}></i>{/each}
-            </div>{/if}
+          <canvas
+            width="1000"
+            height="1000"
+            class="gstory motion-mark"
+            use:previewMark={{ story, index: slide, google, phase, opening }}
+          ></canvas>
           <h2>{story.title}</h2>
-          <strong
-            use:countUp={{ value: story.value, cz }}
-            style:font-size={'min(' + Math.min(16, 138 / story.value.length) + 'cqw, 9dvh)'}
-            >{story.value}</strong
+          <strong style:font-size={'min(' + Math.min(16, 138 / story.value.length) + 'cqw, 9dvh)'}
+            >{numberFrame(story.value, cz, opening)}</strong
           >
           <p>{story.sub}</p>
         </div>{/key}
@@ -834,6 +856,23 @@
           >{t(
             'Hides heart rate, sleep, headphone levels and calories. Review the remaining details before sharing.',
             'Skryje tep, spánek, hlasitost sluchátek a kalorie. Před sdílením zkontroluj zbývající údaje.',
+          )}</small
+        >
+        <label
+          ><input class="motion" type="checkbox" bind:checked={animated} />{t(
+            'Animate story and video',
+            'Animovat příběh a video',
+          )}</label
+        >
+        <label
+          >{t('Video format', 'Formát videa')}<select class="format" bind:value={webm}
+            ><option value={false}>MP4 · H.264</option><option value={true}>WebM</option></select
+          ></label
+        >
+        <small
+          >{t(
+            'MP4 is preferred. Browsers without H.264 may save WebM instead.',
+            'Přednost má MP4. Bez podpory H.264 se video může uložit jako WebM.',
           )}</small
         >
         <div class="story-selection">
@@ -1002,7 +1041,7 @@
         {#if diagnostics.scan}
           {@const scan = diagnostics.scan}
           <details class="layout-report" open>
-            <summary>{t('Layout report', 'Přehled formátů')} · 1.9.0</summary>
+            <summary>{t('Layout report', 'Přehled formátů')} · 1.9.1</summary>
             <p>
               CSV {scan.csv} · JSON {scan.json} · {t('Unreadable', 'Nečitelné')}
               {scan.unreadable}
@@ -1039,7 +1078,7 @@
     {:else if modal === 'privacy'}
       <h2>{t('On device only', 'Pouze v zařízení')}</h2>
       <div class="status">
-        v1.9.0 · {online
+        v1.9.1 · {online
           ? t('Browser online', 'Prohlížeč online')
           : t('Browser offline', 'Prohlížeč offline')}<br />{t(
           'Local processing · No saved records',

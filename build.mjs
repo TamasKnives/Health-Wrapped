@@ -47,11 +47,15 @@ function notices() {
     ['esm-env', 'LICENSE'],
     ['sql.js', 'LICENSE'],
     ['mediabunny', 'LICENSE'],
+    ['@mediabunny/aac-encoder', 'LICENSE'],
+    ['@mediabunny/aac-encoder', 'licenses/ffmpeg/COPYING.LGPLv2.1'],
+    ['@mediabunny/aac-encoder', 'licenses/ffmpeg/LICENSE.md'],
+    ['@mediabunny/aac-encoder', 'README.md'],
   ];
   return dependencies
     .map(([name, license]) => {
       const { version } = packageInfo(name);
-      const source = `https://registry.npmjs.org/${name}/-/${name}-${version}.tgz`;
+      const source = `https://registry.npmjs.org/${name}/-/${name.split('/').at(-1)}-${version}.tgz`;
       return [
         `${name} ${version}`,
         `Source package: ${source}`,
@@ -100,7 +104,7 @@ function inlineScript(path) {
   return `<script>\n${js}\n</script>`;
 }
 const offline = read('index.html')
-  .replaceAll('?v=1.9.0', '')
+  .replaceAll('?v=1.9.1', '')
   .replace("script-src 'self'", "script-src 'unsafe-inline'")
   .replace("style-src 'self'", 'style-src')
   .replace('<link rel="license" href="./LICENSE">', '')

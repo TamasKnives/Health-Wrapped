@@ -1643,3 +1643,57 @@ header button.brand {
   width: min(59cqw, 29dvh);
   margin-bottom: 3dvh;
 }
+
+/* The player and editor are available together, including during playback. */
+.story-actions,
+.story-export {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.story-actions .customize,
+.story-export .edit-playing {
+  background: #ffffff18;
+  color: white;
+}
+.story-export {
+  justify-content: center;
+  margin-top: 8px;
+  gap: 6px;
+}
+.story-export .save-story,
+.story-export .edit-playing {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: clamp(11px, 3.3cqw, 15px);
+}
+.story .motion-mark {
+  animation: none;
+  width: min(74cqw, 36dvh);
+  margin-bottom: 2dvh;
+}
+.story .still .scene,
+.story .still .scene * {
+  animation: none;
+}
+.options select option {
+  background: #20232b;
+}
+@media (min-width: 1050px) {
+  .grid.equivalents {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .story-actions {
+    justify-content: center;
+  }
+  .story-actions .primary {
+    margin: 0;
+  }
+  .story-actions button {
+    font-size: 14px;
+    padding: 12px 14px;
+  }
+}

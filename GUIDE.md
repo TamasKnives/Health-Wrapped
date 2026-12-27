@@ -1,4 +1,4 @@
-# Health Wrapped 1.9.0
+# Health Wrapped 1.9.1
 
 Open the published site or open Health-Wrapped.html directly in a modern desktop browser. No installation or server is needed. Select Import or drag a file onto the opening screen. The app detects Google Fit, Google Health/Fitbit, Apple Health, Health Connect and Mi Fitness. Choose a platform card to explore sample data first. Pick a year, open monthly cards or play your story. Arrow keys navigate, Space pauses, Escape closes. The single-slide download icon saves the current slide as a 1080 × 1920 PNG. CS switches to Czech.
 
@@ -154,3 +154,12 @@ Hours estimate activity by sample start time. The app keeps the selected source'
 ### Local processing
 
 Open **Privacy & calculations** for the version, connection status reported by the browser and session size. No request is made to check connectivity or updates. Versioned CSS and scripts load on the hosted page. For a completely disconnected session use the standalone file. Tests use fictional records only. Run `npm test` after rebuilding to include the mobile recap, privacy and video checks.
+
+## Version 1.9.1
+
+- Open **Edit story** next to Play or inside the player. Under **Length**, pick Full story or Quick recap. Music, privacy filters, animation and format apply to this tab. Choose **Preview** to restart playback with the current selection.
+- The player advances every five seconds and pauses when the tab is hidden. The animation setting starts off for people who prefer reduced motion. You can enable it independently in the editor. Tap the picture to advance. The download icon saves a PNG while **Save video** renders the selected slides.
+- The primary MP4 path uses 1080 × 1920 H.264 at 30 fps. A bundled AAC encoder handles audio when the browser lacks a native AAC encoder. The worker and its WebAssembly bytes are embedded. The third-party notices include source, build and licensing details.
+- If H.264 encoding is unavailable, the browser may produce WebM. You can explicitly pick WebM in the editor. A real-time recorder is available on browsers without compatible WebCodecs. Keep this tab visible during export. Full-motion encoding takes more time and memory than the 1.9.0 slideshow. For slower devices, choose Quick recap.
+- The last card now uses a trophy. A separate personality portrait appears when enough data is available. The comparison grid retains the approximate Prague to Ostrava distance. Month names follow the selected language.
+- The hosted entry point loads versioned CSS and scripts. Upload both folders and the root files from the same release. The generated offline HTML includes all required runtime assets. Keep personal imports and videos outside the repository.

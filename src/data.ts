@@ -279,7 +279,10 @@ export function summary(
     add(
       t('From the beginning.', 'Od začátku.'),
       fmt(days.length),
-      t('days with records from ', 'dní se záznamy od ') +
+      t(
+        days.length === 1 ? 'day with records from ' : 'days with records from ',
+        'dní se záznamy od ',
+      ) +
         date(first) +
         t(' to ', ' do ') +
         date(lastDate) +
@@ -302,12 +305,16 @@ export function summary(
       t('steps on ', 'kroků dne ') + date(steps.peak.date) + '.',
       0,
     );
+    stories.at(-1).symbol = 'star';
     const ten = steps.list.filter((d) => d.steps >= 10000).length;
     if (ten)
       add(
         t('The 10K club.', 'Klub deseti tisíc.'),
         fmt(ten),
-        t('days with at least 10,000 steps.', 'dní s alespoň 10 000 kroky.'),
+        t(
+          ten === 1 ? 'day with at least 10,000 steps.' : 'days with at least 10,000 steps.',
+          'dní s alespoň 10 000 kroky.',
+        ),
         3,
       );
     contrast(steps);
@@ -321,6 +328,7 @@ export function summary(
         t(' marathon distances.', ' délek maratonu.'),
       2,
     );
+  if (km) stories.at(-1).symbol = 'route';
   contrast(km);
   if (km) {
     const [, monza, earth] = features.distances;
@@ -396,7 +404,7 @@ export function summary(
       count + ' / ' + goals.length,
       t('goal days completed. Longest streak of ', 'splněných cílů. Nejdelší série ') +
         best +
-        t(' days.', ' dní.'),
+        t(best === 1 ? ' day.' : ' days.', ' dní.'),
       0,
     );
     stories.at(-1).sensitive = true;
@@ -404,6 +412,7 @@ export function summary(
   for (const card of cards.filter((c) => !['steps', 'km'].includes(c.k) && !(c.sparse && c.avg))) {
     const start = stories.length;
     add(card.name, card.value + ' ' + card.unit, card.detail + '.', colors.indexOf(card.color));
+    if (card.bars.filter(Number.isFinite).length > 1) stories.at(-1).series = card.bars;
     if (['move', 'exercise', 'sleep'].includes(card.k)) contrast(card);
     if (['heart', 'rest', 'sleep', 'audio', 'energy', 'move'].includes(card.k))
       for (const slide of stories.slice(start)) slide.sensitive = true;
@@ -420,7 +429,9 @@ export function summary(
       t('Your records', 'Tvoje záznamy'),
       fmt(days.length),
       t(
-        'recorded days. More data is needed for a recap.',
+        days.length === 1
+          ? 'recorded day. More data is needed for a recap.'
+          : 'recorded days. More data is needed for a recap.',
         'dní se záznamy. Pro souhrn je potřeba více dat.',
       ),
       2,

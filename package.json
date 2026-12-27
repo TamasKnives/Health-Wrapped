@@ -1,9 +1,9 @@
 {
   "name": "health-wrapped",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "Local health export reader, dashboard and video story maker",
   "scripts": {
-    "test": "python test.py && python test_google.py && python test_takeout.py && python test_fit.py && python test_v19.py",
+    "test": "python test.py && python test_google.py && python test_takeout.py && python test_fit.py && python test_v19.py && python test_v191.py",
     "build": "node build.mjs"
   },
   "keywords": [],
@@ -11,6 +11,7 @@
   "license": "CC-BY-SA-4.0",
   "type": "commonjs",
   "dependencies": {
+    "@mediabunny/aac-encoder": "^1.66.8",
     "esbuild": "^0.28.2",
     "mediabunny": "^1.66.8",
     "sql.js": "^1.14.1",

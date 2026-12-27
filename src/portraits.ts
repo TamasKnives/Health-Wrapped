@@ -27,18 +27,8 @@ export function portrait(
   ctx.arc(0, 0, 222, 0, tau);
   ctx.fill();
   ctx.lineCap = 'round';
-  ctx.strokeStyle = s.summary ? '#ffd477' : gradient;
+  ctx.strokeStyle = gradient;
   ctx.rotate((t - 1) * 1.3);
-  // The closing card sets the personal emblem inside a gold medal.
-  if (s.summary) {
-    ctx.save();
-    ctx.strokeStyle = '#ffda82';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(0, 0, 243, 0, tau * t);
-    ctx.stroke();
-    ctx.restore();
-  }
   for (let i = 0; i < 4; i++) {
     const a = (tau * i) / 4;
     ctx.beginPath();

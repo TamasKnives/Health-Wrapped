@@ -102,10 +102,10 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
             site + path
             for path in [
                 "",
-                "src/style.css?v=1.9.0",
-                "assets/media.js?v=1.9.0",
-                "assets/importer.js?v=1.9.0",
-                "assets/app.js?v=1.9.0",
+                "src/style.css?v=1.9.1",
+                "assets/media.js?v=1.9.1",
+                "assets/importer.js?v=1.9.1",
+                "assets/app.js?v=1.9.1",
             ]
         ]
         assert sorted(requests) == sorted(expected), requests
@@ -121,7 +121,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         expect(p.locator(".leave")).to_be_visible()
         p.keyboard.press("Escape")
         expect(p.locator(".val").first).to_have_text("7,201")
-        p.locator(".intro button").click()
+        p.locator(".intro .primary").click()
         total = p.locator(".track div").count()
         assert total > 1
         p.wait_for_timeout(900)
@@ -131,7 +131,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         p.locator(".music").tap()
         expect(p.locator(".music")).to_have_attribute("aria-pressed", "false")
         p.locator(".music").tap()
-        with p.expect_download(timeout=60000) as bundle:
+        with p.expect_download(timeout=240000) as bundle:
             p.locator(".save-story").click()
         import subprocess, json
 
@@ -152,7 +152,10 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         )
         assert abs(float(info["format"]["duration"]) - total * 5) < 0.2
         assert {stream["codec_type"] for stream in info["streams"]} == {"video", "audio"}
-        print(total, "slides exported with music")
+        if bundle.value.suggested_filename.endswith(".mp4"):
+            codecs = {stream["codec_name"] for stream in info["streams"]}
+            assert codecs == {"h264", "aac"}
+        print(total, "slides exported with music", bundle.value.suggested_filename)
         p.keyboard.press("Escape")
         p.locator(".brand").click()
         p.locator(".leave").click()

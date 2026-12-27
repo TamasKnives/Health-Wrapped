@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     p.screenshot(path="/tmp/web.png")
     p.set_viewport_size({"width": 390, "height": 844})
     p.screenshot(path="/tmp/mob.png")
-    p.locator(".intro button").click()
+    p.locator(".intro .primary").click()
     p.wait_for_timeout(800)
     p.screenshot(path="/tmp/story.png")
     with p.expect_download() as save:
@@ -102,7 +102,7 @@ with sync_playwright() as pw:
     )
     p.get_by_text("+50%", exact=True).wait_for()
     assert p.locator(".val").first.inner_text().strip() == "550"
-    p.locator(".intro button").click()
+    p.locator(".intro .primary").click()
     p.keyboard.press("ArrowRight")
     p.keyboard.press("ArrowRight")
     print(p.locator(".scene").inner_text())
@@ -136,7 +136,7 @@ with sync_playwright() as pw:
     p.set_viewport_size({"width": 1340, "height": 920})
     p.screenshot(path="/tmp/full12.png", full_page=True)
     assert p.locator(".persona").is_visible()
-    assert p.locator(".equiv").count() == 6
+    assert p.locator(".equiv").count() == 5
     assert p.locator(".trophies div").count() > 1
 
     def upload(rows):
@@ -176,7 +176,7 @@ with sync_playwright() as pw:
     assert p.locator(".card").count() == 0 and "All readings" in p.locator("body").inner_text()
     upload([("RestingHeartRate", "2024-02-02", 102)])
     assert p.locator(".ranking").count() == 0
-    p.locator(".intro button").click()
+    p.locator(".intro .primary").click()
     assert "102" not in p.locator(".scene").inner_text()
     assert not web and not errors, errors
     print(
@@ -201,7 +201,7 @@ with sync_playwright() as pw:
     assert "health_connect_export.db" in p.locator("dialog").inner_text()
     p.keyboard.press("Escape")
     p.locator("[aria-label=Year]").select_option(label="All time")
-    p.locator(".intro button").click()
+    p.locator(".intro .primary").click()
     p.keyboard.press("ArrowRight")
     assert p.locator(".gstory").is_visible()
     assert "DEMO" in p.locator(".tools").inner_text()
