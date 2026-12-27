@@ -4,7 +4,7 @@ Open the published site or open Health-Wrapped.html directly in a modern desktop
 
 ## Version 1.6
 
-Choose Google Fit or Google Health under Try a demo for two years of fictional readings. Switch between Android demos above the dashboard. For a real recap, click Import on the site or in the offline app. An Android phone does not need to stay connected.
+Open Android and choose Google Fit or Google Health for two years of fictional readings. Switch between Android demos above the dashboard. For a real recap, click Import on the site or in the offline app. An Android phone does not need to stay connected.
 
 ### Google Fit and Google Health / Fitbit
 

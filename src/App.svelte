@@ -149,11 +149,6 @@
           </button>
         {/each}
       </div>
-      <div class="demos">
-        <span>{t('Try a demo', 'Vyzkoušej ukázku')}</span>
-        <button data-demo="fit" on:click={() => choose('fit')}>Google Fit</button>
-        <button data-demo="health" on:click={() => choose('health')}>Google Health</button>
-      </div>
       <p class="offline">
         <svg
           width="16"

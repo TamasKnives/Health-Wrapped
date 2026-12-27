@@ -28206,31 +28206,23 @@ ${cue.notes ?? ""}`;
           append($$anchor3, button_3);
         });
         reset(div_4);
-        var div_5 = sibling(div_4, 2);
-        var span_5 = child(div_5);
-        var text_8 = only_child(span_5, true);
-        var button_4 = sibling(span_5, 2);
-        var button_5 = sibling(button_4, 2);
-        reset(div_5);
-        var p_1 = sibling(div_5, 2);
-        var text_9 = sibling(child(p_1), 1, true);
+        var p_1 = sibling(div_4, 2);
+        var text_8 = sibling(child(p_1), 1, true);
         reset(p_1);
         reset(div_3);
         reset(div_1);
         template_effect(
-          ($0, $1, $2, $3, $4) => {
+          ($0, $1, $2, $3) => {
             set_text(text2, $0);
             set_text(text_1, get(cz) ? "EN" : "CS");
             set_text(text_2, $1);
             set_text(text_3, $2);
             set_text(text_8, $3);
-            set_text(text_9, $4);
           },
           [
             () => (get(t), untrack(() => get(t)("Import", "Importovat"))),
             () => (get(t), untrack(() => get(t)("Choose your platform", "Vyber si platformu"))),
             () => (get(t), untrack(() => get(t)("Drop an export here to detect its format, or choose a platform.", "P\u0159et\xE1hni sem export pro rozpozn\xE1n\xED form\xE1tu nebo zvol platformu."))),
-            () => (get(t), untrack(() => get(t)("Try a demo", "Vyzkou\u0161ej uk\xE1zku"))),
             () => (get(t), untrack(() => get(t)("Your export stays in this browser tab. No uploads or analytics.", "Export z\u016Fst\xE1v\xE1 v t\xE9to kart\u011B. Bez odes\xEDl\xE1n\xED dat a analytiky.")))
           ]
         );
@@ -28241,8 +28233,6 @@ ${cue.notes ?? ""}`;
           set(cz, !get(cz));
           document.documentElement.lang = get(cz) ? "cs" : "en";
         });
-        event("click", button_4, () => choose("fit"));
-        event("click", button_5, () => choose("health"));
         append($$anchor2, div_1);
       };
       if_block(node, ($$render) => {
@@ -28267,7 +28257,7 @@ ${cue.notes ?? ""}`;
       root_210 = from_svg(`<ellipse cx="250" cy="125" transform="rotate(-23 250 125)" fill="none" opacity=".21"></ellipse>`);
       root_310 = from_html(`<canvas width="1000" height="1000"></canvas>`);
       root_48 = from_html(`<button><span class="showcase"><svg viewBox="0 0 500 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><!></svg> <!></span> <span class="copy"><span class="tag"> </span> <strong> </strong> <span class="description"> </span> <span class="launch"> <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"></path></svg></span></span></button>`);
-      root_53 = from_html(`<div class="welcome"><header><div class="wrap row"><button class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#fafafa"></rect><path d="M5 18h6l4-9 5 18 4-9h7" fill="none" stroke="#131416" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>Health Wrapped</button> <div class="grow"></div> <input hidden="" multiple="" type="file" accept=".zip,.xml,.csv,.db,.sqlite,.ndjson,.json"/> <button class="import"> </button> <button class="lang"> </button></div></header> <div class="choice"><h1> </h1> <p> </p> <div class="platforms"></div> <div class="demos"><span> </span> <button data-demo="fit">Google Fit</button> <button data-demo="health">Google Health</button></div> <p class="offline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 15v2"></path></svg> </p></div></div>`);
+      root_53 = from_html(`<div class="welcome"><header><div class="wrap row"><button class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#fafafa"></rect><path d="M5 18h6l4-9 5 18 4-9h7" fill="none" stroke="#131416" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>Health Wrapped</button> <div class="grow"></div> <input hidden="" multiple="" type="file" accept=".zip,.xml,.csv,.db,.sqlite,.ndjson,.json"/> <button class="import"> </button> <button class="lang"> </button></div></header> <div class="choice"><h1> </h1> <p> </p> <div class="platforms"></div> <p class="offline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 15v2"></path></svg> </p></div></div>`);
     }
   });
 

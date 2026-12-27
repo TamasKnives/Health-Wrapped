@@ -38,7 +38,9 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     p.on("request", lambda r: requests.append(r.url) if r.url.startswith("http") else None)
     p.context.set_offline(True)
     p.goto(app.as_uri())
-    p.locator("[data-demo=fit]").click()
+    expect(p.locator(".welcome .demos")).to_have_count(0)
+    p.locator("[data-platform=google]").click()
+    p.locator(".demos button").filter(has_text="Google Fit").click()
     expect(p.locator(".grid").first).to_contain_text("Heart Points")
     p.locator(".demos button").filter(has_text="Google Health").click()
     expect(p.locator(".intro")).to_contain_text("Google Health")
@@ -95,7 +97,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         p.context.set_offline(False)
         site = f"http://127.0.0.1:{server.server_port}/"
         p.goto(site)
-        expect(p.locator("[data-demo=health]")).to_be_visible()
+        expect(p.locator("[data-platform=google]")).to_be_visible()
         expected = [
             site + path
             for path in [
@@ -109,7 +111,9 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         assert sorted(requests) == sorted(expected), requests
         requests.clear()
         p.set_viewport_size({"width": 390, "height": 844})
-        p.locator("[data-demo=health]").click()
+        expect(p.locator(".welcome .demos")).to_have_count(0)
+        p.locator("[data-platform=google]").click()
+        p.locator(".demos button").filter(has_text="Google Health").click()
         p.locator(".brand").click()
         expect(p.locator("[data-platform=apple]")).to_be_visible()
         check(fitzip, ["7,201", "4.23 km"])
